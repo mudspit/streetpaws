@@ -19,3 +19,9 @@ Models are used with colour/material changes (weathering shader, tinting, black-
 | newspaper-box-3f2c0e.glb, park-bench-3059dc.glb | Street furniture |
 
 `js/vendor/GLTFLoader.js` and `js/vendor/SkeletonUtils.js` are from three.js r128 (MIT).
+
+## Hero dog
+`models/dog-collie-pup.glb` is original work made for this project: a procedurally modelled border-collie puppy,
+skinned to the skeleton and Idle/Walk/Run clips of the Polyfork "dog-base" rig (CC BY 4.0, see above).
+The generator is `tools/gen_dog.py` (Python + numpy). Run: `python tools/gen_dog.py <rig.glb> models/dog-collie-pup.glb`
+where `<rig.glb>` is the original Polyfork dog-base.glb.

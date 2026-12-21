@@ -6,7 +6,7 @@
    ==================================================================== */
 const ASSETS = {};
 const ASSET_FILES = {
-  dog: 'dog-base', cat: 'cat-option-b-base', pigeon: 'pigeon-base', rat: 'rat-base',
+  dog: 'dog-collie-pup', cat: 'cat-option-b-base', pigeon: 'pigeon-base', rat: 'rat-base',
   skip: 'construction-dumpster-2de7ae', crate1: 'wooden-crate-b9c96a', crate2: 'timber-crate-ba0739',
   hydrant: 'fire-hydrant-b68b17', hotdog: 'hot-dog-cart-115192', taxi: 'city-taxi-eefa91',
   van1: 'delivery-van-84f155', van2: 'boxy-delivery-van-a3ceae', wheelie: 'roll-out-wheelie-bin-3b540e',
