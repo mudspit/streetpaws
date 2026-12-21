@@ -61,7 +61,7 @@
   <div class="cols"><div><h3>Lessons learned <span id="lessonCount"></span></h3><div id="lessonList"></div></div>
   <div><h3>Skills</h3><div id="skillList"></div><h3>Pack</h3><div id="packList"></div><h3>Achievements</h3><div id="achList"></div></div></div>
 </div></div>
-<div id="pause" class="overlay hidden"><div class="card"><h2>Paused</h2><p>Take a breather, pup.</p><button id="resumeBtn">Resume</button><button id="gfxBtn" class="ghost">Graphics: High</button><button id="muteBtn" class="ghost">Sound: On</button></div></div>
+<div id="pause" class="overlay hidden"><div class="card"><h2>Paused</h2><p>Take a breather, pup.</p><p style="font-size:11px;opacity:.6;margin-top:2px">3D models (dog, cat, pigeon, rat, vehicles, props) from <b>Polyfork</b> (polyfork.dev), licensed CC BY 4.0.</p><button id="resumeBtn">Resume</button><button id="gfxBtn" class="ghost">Graphics: High</button><button id="muteBtn" class="ghost">Sound: On</button></div></div>
 <div id="death" class="overlay hidden"><div class="card"><div class="paw">💔</div><h2 id="deathTitle">The streets are hard…</h2><p id="deathText"></p><button id="retryBtn">Try again, little one</button></div></div>
 <div id="ending" class="overlay hidden"><div class="card"><div class="paw">🏠</div><h2>You found your family</h2><p id="endText"></p><button id="keepBtn">Keep exploring</button></div></div>
 
@@ -72,6 +72,9 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="js/util.js"></script>
+<script src="js/vendor/GLTFLoader.js"></script>
+<script src="js/vendor/SkeletonUtils.js"></script>
+<script src="js/assets.js"></script>
 <script src="js/dog.js"></script>
 <script src="js/world.js"></script>
 <script src="js/ui.js"></script>

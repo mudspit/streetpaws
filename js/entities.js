@@ -359,8 +359,10 @@ function updateCritters(dt) {
     r.pos.x += Math.sin(r.yaw) * r.speed * dt; r.pos.z += Math.cos(r.yaw) * r.speed * dt; collide(r.pos, 0.1, 0);
     r.m.root.rotation.y = r.yaw; r.m.legs.forEach((l, i) => l.position.z = 0.02 + Math.sin(G.clock * 30 + i * 3) * 0.03 * Math.min(1, r.speed)); r.m.tail.rotation.z = Math.sin(G.clock * 8) * 0.2 * (r.speed + 0.2);
     if (r.speed > 3.5 && Math.hypot(r.pos.x - r.home.x, r.pos.z - r.home.z) < 1.0 && r.state === 'flee' && pd > 2) { r.hidden = rnd(10, 22); }
+    if (r.m.anim) r.m.anim(dt, r.speed);
   });
   BIRDS.forEach(b => {
+    if (b.m.anim) { const mv = Math.hypot(b.pos.x - (b._px === undefined ? b.pos.x : b._px), b.pos.z - (b._pz === undefined ? b.pos.z : b._pz)) / Math.max(dt, 0.001); b._px = b.pos.x; b._pz = b.pos.z; b.m.flying = b.state === 'fly'; b.m.anim(dt, mv); }
     const pd = Math.hypot(px - b.pos.x, pz - b.pos.z); b.t -= dt;
     if (b.state === 'ground') {
       b.m.root.position.y = 0.15; b.m.root.rotation.x = Math.max(0, Math.sin(G.clock * 6 + b.ph)) * 0.5 * (b.t < 1 ? 1 : 0);
@@ -376,6 +378,7 @@ function updateCritters(dt) {
   const cd = Math.hypot(px - CAT.pos.x, pz - CAT.pos.z), c = CAT; c.cool -= dt;
   c.m.tail.rotation.z = Math.sin(G.clock * 1.5) * 0.3; c.m.head.rotation.y = cd < 8 ? clamp(angDiff(c.yaw, Math.atan2(px - c.pos.x, pz - c.pos.z)), -1, 1) * 0.8 : 0;
   if (cd < 2.8 && P.running && c.cool < 0) { c.cool = 8; Sfx.hiss(); say(c, 'HSSSS!', 1.6, 'angry'); }
+  if (CAT.m.anim) CAT.m.anim(dt, 0);
   CAT.m.root.visible = !(G.weather.rain > 0.6 && !isSheltered(c.pos.x, c.pos.z) && false);
 }
 /* ---- cars ---- */

@@ -503,4 +503,4 @@ function loop(now) {
   $('vignette').style.opacity = G.hp < 30 ? 1 : 0.8;
   renderer.render(scene, camera);
 }
-init();
+loadAssets().then(init, init);

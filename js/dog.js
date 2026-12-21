@@ -36,6 +36,7 @@ function limb(p, m, r1, r2, h, x, y, z, rot) {
 
 /* ============ DOG ============ */
 function makeDog(o) {
+  if (ASSETS.dog) return makeDogGLB(Object.assign({ fur: 0xc79a62, size: 1 }, o || {}));
   o = Object.assign({ fur: 0xc79a62, fur2: 0xf1e3c8, patch: 0x6b4a2b, dark: 0x1a120c, ear: 'floppy', size: 1, snout: 1, tail: 'curl', scruff: 7, collar: null, bandana: null, socks: true, eyePatch: false, gray: false, spots: 0, chest: 1 }, o || {});
   const fm = furMat(o.fur), f2 = furMat(o.fur2), pm = furMat(o.patch), dk = mat(o.dark, 0.4);
   const root = new THREE.Group(), sc = new THREE.Group(); sc.scale.setScalar(o.size); root.add(sc);
@@ -114,6 +115,7 @@ function makeDog(o) {
 }
 /* s: { speed, pose:'stand|sit|lie|sleep|crouch|beg', sniff, mouth, wag, eat, bark, scared, run, look } */
 function updateDog(d, dt, s) {
+  if (d.glb) return updateDogGLB(d, dt, s);
   const st = d.st, k = (a, b, r) => damp(a, b, r, dt); st.t += dt;
   const pose = s.pose || 'stand';
   st.sit = k(st.sit, (pose === 'sit' || pose === 'beg') ? 1 : 0, 7);
@@ -251,6 +253,7 @@ function updateHuman(h, dt, speed, pose, extra) {
 
 /* ============ CRITTERS ============ */
 function makeRat() {
+  if (ASSETS.rat) return makeRatGLB();
   const g = new THREE.Group(), m = mat(0x4e4640, 0.9), pink = mat(0xd49a98, 0.8);
   ell(g, m, 0, 0.05, 0, 0.045, 0.04, 0.09);
   ell(g, m, 0, 0.055, 0.1, 0.03, 0.028, 0.045);
@@ -261,6 +264,7 @@ function makeRat() {
   return { root: g, tail, legs };
 }
 function makePigeon() {
+  if (ASSETS.pigeon) return makePigeonGLB();
   const g = new THREE.Group(), m = mat(0x6d727d, 0.9), neck = mat(0x3b6a63, 0.5);
   ell(g, m, 0, 0.1, 0, 0.065, 0.06, 0.1);
   ell(g, neck, 0, 0.15, 0.07, 0.04, 0.04, 0.04); ell(g, m, 0, 0.18, 0.1, 0.032, 0.032, 0.032);
@@ -271,6 +275,7 @@ function makePigeon() {
   return { root: g, wings };
 }
 function makeCat() {
+  if (ASSETS.cat) return makeCatGLB();
   const g = new THREE.Group(), m = mat(0xd8812f, 0.95), w = mat(0xf5efe6, 0.95);
   ell(g, m, 0, 0.17, 0, 0.1, 0.17, 0.12, [-0.35, 0, 0]);
   ell(g, w, 0, 0.12, 0.08, 0.06, 0.1, 0.04);
@@ -285,6 +290,7 @@ function makeBird() { return makePigeon(); }
 
 /* ============ VEHICLES ============ */
 function makeCar(color) {
+  if (ASSETS.taxi) { const c = makeCarGLB(color); if (c) return c; }
   const g = new THREE.Group(), body = mat(color, 0.35, 0.5), glass = mat(0x0b1018, 0.1, 0.8), dark = mat(0x101010, 0.8);
   bxm(g, body, 0, 0.55, 0, 4.4, 0.7, 1.8);
   bxm(g, body, -0.1, 1.1, 0, 2.5, 0.55, 1.62);
@@ -300,6 +306,7 @@ let CAR_GLOW = null;
 function initCarGlow() { const c = cnv(128, 64), g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 128, 0); gr.addColorStop(0, 'rgba(255,240,190,0.9)'); gr.addColorStop(1, 'rgba(255,240,190,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 64); CAR_GLOW = toTex(c, false); }
 initCarGlow();
 function makeVan() {
+  if (ASSETS.van2) { const v = makeVanGLB(); if (v) return v; }
   const g = new THREE.Group(), body = mat(0xe9edf2, 0.5, 0.2), dk = mat(0x15181d, 0.6), glass = mat(0x0b1018, 0.1, 0.8);
   bxm(g, body, 0, 1.1, 0, 5.2, 1.5, 2.1);
   bxm(g, body, 2.4, 0.7, 0, 1.1, 0.9, 2.05);

@@ -85,6 +85,7 @@ function makeBag(color) {
   return g;
 }
 function makeCrate(scene, x, z, s = 0.6, y = 0, ry = 0) {
+  if (ASSETS.crate1) { const o = inst(Math.random() < 0.5 ? 'crate1' : 'crate2', { dims: [s, s, s], rotY: ry }); o.position.set(x, y, z); o.userData.crate = true; scene.add(o); return o; }
   const o = tbox(scene, texMat(WOODTEX, 0xffffff, 0.9, 0.6), -s / 2, s / 2, 0, s, -s / 2, s / 2, 0.8); o.position.set(x, y, z); o.rotation.y = ry; o.userData.crate = true;
   return o;
 }
@@ -92,14 +93,14 @@ let WOODTEX, CARDTEX;
 function makeDumpster(scene, x, z, ry, openTo) {
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g);
   const gm = mat(0x1f5a3a, 0.55, 0.3), dk = mat(0x0f2c1c, 0.6, 0.3);
-  bxm(g, gm, 0, 0.55, 0, 1.0, 0.95, 1.8); // body (local x=width 1.0 z=length 1.8)
-  bxm(g, dk, 0, 1.03, 0.0, 1.06, 0.1, 1.86);
+  const skip = ASSETS.skip ? inst('skip', { dims: [1.8, 1.08, 1.0], rotY: PI / 2, grime: 1 }) : null;
+  if (skip) g.add(skip); else { bxm(g, gm, 0, 0.55, 0, 1.0, 0.95, 1.8); bxm(g, dk, 0, 1.03, 0.0, 1.06, 0.1, 1.86); }
   // dirty inside heap visible through opened lid
   bxm(g, mat(0x0a0a0a, 1), 0, 1.0, 0, 0.88, 0.04, 1.62, null, false);
   for (let i = 0; i < 5; i++) { const b = makeBag(); b.scale.setScalar(0.65); b.position.set(rnd(-0.25, 0.25), 0.9, -0.65 + i * 0.32); g.add(b); }
-  const lid = new THREE.Group(); lid.position.set(-0.52, 1.08, 0); g.add(lid); lid.rotation.z = -1.7;
-  bxm(lid, gm, 0.52, 0, 0, 1.06, 0.06, 1.86);
-  [[-0.38, -0.8], [0.38, -0.8], [-0.38, 0.8], [0.38, 0.8]].forEach(p => { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.06, 8), mat(0x111111)); w.rotation.z = PI / 2; w.position.set(p[0], 0.08, p[1]); g.add(w); });
+  if (!skip) { const lid = new THREE.Group(); lid.position.set(-0.52, 1.08, 0); g.add(lid); lid.rotation.z = -1.7;
+  bxm(lid, gm, 0.52, 0, 0, 1.06, 0.06, 1.86); }
+  if (!skip) [[-0.38, -0.8], [0.38, -0.8], [-0.38, 0.8], [0.38, 0.8]].forEach(p => { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.06, 8), mat(0x111111)); w.rotation.z = PI / 2; w.position.set(p[0], 0.08, p[1]); g.add(w); });
   // rust & stain decal
   const st = plane(g, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25 }), 0.505, 0.5, 0.2, 0.9, 0.5, PI / 2); st.position.x = 0.505;
   // collider: rotate axes aware (ry multiple of PI/2)
@@ -242,6 +243,7 @@ function buildWorld(scene, renderer) {
     makeCrate(scene, -4.45, dz + 5.35, 0.62, 0, 0.1).userData.k = 1; addCol(-4.45 - 0.33, -4.45 + 0.33, dz + 5.35 - 0.33, dz + 5.35 + 0.33, 0.62, true); WORLD.crates.push({ x: -4.45, z: dz + 5.35, top: 0.62 });
     if (i % 2 === 0) { makeCrate(scene, -3.7, dz + 5.5, 0.46, 0, 0.5); addCol(-3.93, -3.47, dz + 5.27, dz + 5.73, 0.46, true); }
     makeBarrel(scene, -4.8, dz - 2.2, 0x3a3f46); if (i % 2) makeBarrel(scene, -4.3, dz - 2.6, 0x6a2a2a);
+    { const wb = inst('wheelie', { h: 1.1, grime: 1, rotY: PI / 2 }); if (wb) { wb.position.set(-4.7, 0, dz + 1.7); scene.add(wb); addCol(-5.05, -4.35, dz + 1.35, dz + 2.05, 1.1, false); } }
     // bag spots near door
     WORLD.bagSpots.push([-4.1, dz - 0.9, i], [-4.6, dz + 1.1, i], [-3.6, dz + 2.0, i], [-3.3, dz + 4.5, i]);
     // door-side steps for kitchen staff: graffiti
@@ -369,9 +371,15 @@ function buildWorld(scene, renderer) {
   });
   // planters, benches, bins, bus stop, bike rack, street lamps
   [[-22, 44], [-3, 44.2], [3, 44.2], [22, 44]].forEach(p => { tbox(scene, mat(0x5a4a3a, 0.9), p[0] - 0.5, p[0] + 0.5, 0, 0.6, p[1] - 0.5, p[1] + 0.5, 1); ell(scene, mat(0x2a5a2a, 1), p[0], 0.9, p[1], 0.55, 0.45, 0.55); addCol(p[0] - 0.5, p[0] + 0.5, p[1] - 0.5, p[1] + 0.5, 0.6, true); });
-  const bench = new THREE.Group(); bench.position.set(0, 0, 51.6); scene.add(bench); bxm(bench, mat(0x6a4a2a, 0.9), 0, 0.45, 0, 1.8, 0.07, 0.5); bxm(bench, mat(0x6a4a2a, 0.9), 0, 0.8, -0.22, 1.8, 0.4, 0.05); [-0.8, 0.8].forEach(x => bxm(bench, mat(0x222222, 0.5, 0.7), x, 0.22, 0, 0.06, 0.44, 0.45)); addCol(-0.95, 0.95, 51.3, 51.9, 0.5, true);
-  const bin = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.26, 0.9, 12), mat(0x2a4a3a, 0.6, 0.5)); bin.position.set(-5.5, 0.6, 52.5); bin.castShadow = true; scene.add(bin); addCol(-5.8, -5.2, 52.2, 52.8, 1.05, false);
+  const benchA = ASSETS.bench ? inst('bench', { w: 1.8, grime: 0.8, rotY: 0 }) : null;
+  const binA = ASSETS.bin ? inst('bin', { h: 0.95, grime: 1, tint: 0x8d928c }) : null;
+  if (benchA) { benchA.position.set(0, 0, 51.6); scene.add(benchA); } else {
+  const bench = new THREE.Group(); bench.position.set(0, 0, 51.6); scene.add(bench); bxm(bench, mat(0x6a4a2a, 0.9), 0, 0.45, 0, 1.8, 0.07, 0.5); bxm(bench, mat(0x6a4a2a, 0.9), 0, 0.8, -0.22, 1.8, 0.4, 0.05); [-0.8, 0.8].forEach(x => bxm(bench, mat(0x222222, 0.5, 0.7), x, 0.22, 0, 0.06, 0.44, 0.45)); addCol(-0.95, 0.95, 51.3, 51.9, 0.5, true); }
+  if (binA) { binA.position.set(-5.5, 0, 52.5); scene.add(binA); addCol(-5.8, -5.2, 52.2, 52.8, 1.05, false); } else {
+  const bin = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.26, 0.9, 12), mat(0x2a4a3a, 0.6, 0.5)); bin.position.set(-5.5, 0.6, 52.5); bin.castShadow = true; scene.add(bin); addCol(-5.8, -5.2, 52.2, 52.8, 1.05, false); }
   WORLD.plazaBin = { x: -5.5, z: 52.5 };
+  [[-14, 53.3], [9.5, 53.3], [-26, 53.3]].forEach(p => { const h = inst('hydrant', { h: 0.85, grime: 0.8 }); if (h) { h.position.set(p[0], 0, p[1]); scene.add(h); addCol(p[0] - 0.25, p[0] + 0.25, p[1] - 0.25, p[1] + 0.25, 0.8, false); } });
+  [[14, 53.2, 0], [-18, 53.2, 0.2]].forEach(p => { const b = inst('npbox', { h: 1.05, grime: 0.9, rotY: p[2] }); if (b) { b.position.set(p[0], 0, p[1]); scene.add(b); addCol(p[0] - 0.35, p[0] + 0.35, p[1] - 0.28, p[1] + 0.28, 1.05, false); } });
   // street lamps
   const lampPositions = [[-12, 53], [12, 53], [-30, 53], [30, 53], [-20, 64.5], [20, 64.5]];
   lampPositions.forEach((p, i) => {
@@ -388,11 +396,14 @@ function buildWorld(scene, renderer) {
   const bs = new THREE.Group(); bs.position.set(26, 0.15, 51.5); scene.add(bs); bxm(bs, mat(0x333, 0.5, 0.6), 0, 2.3, 0, 3.2, 0.1, 1.3); [-1.5, 1.5].forEach(x => bxm(bs, mat(0x333, 0.5, 0.6), x, 1.15, -0.55, 0.06, 2.3, 0.06)); bxm(bs, new THREE.MeshStandardMaterial({ color: lin(0x88aabb), transparent: true, opacity: 0.25, roughness: 0.1 }), 0, 1.15, -0.62, 3.0, 2.2, 0.03, null, false); bxm(bs, mat(0x555555, 0.7), 0, 0.5, -0.4, 2.0, 0.06, 0.4); shelter(24.4, 27.6, 50.8, 52.4);
   addCol(24.4, 27.6, 50.9, 51.3, 2.4, false);
   // hot dog cart far sidewalk
-  const hd = new THREE.Group(); hd.position.set(-9, 0.15, 67.2); scene.add(hd);
+  let hd = null;
+  const hdA = ASSETS.hotdog ? inst('hotdog', { h: 2.15, grime: 0.6, rotY: PI }) : null;
+  if (hdA) { hdA.position.set(-9, 0.15, 66.4); scene.add(hdA); } else {
+  hd = new THREE.Group(); hd.position.set(-9, 0.15, 67.2); scene.add(hd);
   bxm(hd, mat(0xd8d2c4, 0.5, 0.2), 0, 0.85, 0, 1.8, 0.9, 1.0); bxm(hd, mat(0xb0b8c0, 0.3, 0.8), 0, 1.35, 0, 1.7, 0.1, 0.95); [-0.7, 0.7].forEach(x => { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.07, 12), mat(0x111111)); w.rotation.z = PI / 2; w.position.set(x, 0.28, 0.5); hd.add(w); });
-  const um2 = new THREE.Mesh(new THREE.ConeGeometry(1.4, 0.4, 12), new THREE.MeshStandardMaterial({ color: lin(0xe03a2a), roughness: 0.9 })); um2.position.set(0, 2.5, 0); um2.castShadow = true; hd.add(um2); limb(hd, mat(0x888888), 0.02, 0.02, 1.8, 0.0, 1.65, 0.0);
+  const um2 = new THREE.Mesh(new THREE.ConeGeometry(1.4, 0.4, 12), new THREE.MeshStandardMaterial({ color: lin(0xe03a2a), roughness: 0.9 })); um2.position.set(0, 2.5, 0); um2.castShadow = true; hd.add(um2); limb(hd, mat(0x888888), 0.02, 0.02, 1.8, 0.0, 1.65, 0.0); }
   addCol(-9.95, -8.05, 66.6, 67.8, 1.4); shelter(-10.5, -7.5, 66, 68.5); WORLD.cart = { x: -9, z: 66.2 };
-  const hdSign = plane(hd, new THREE.MeshBasicMaterial({ map: makeNeon('HOT DOGS', '#ffcc33', 384, 128, 'bold 64px "Fredoka",sans-serif'), toneMapped: false }), 0, 1.95, 0.53, 1.4, 0.45, 0);
+  const hdSign = hd && plane(hd, new THREE.MeshBasicMaterial({ map: makeNeon('HOT DOGS', '#ffcc33', 384, 128, 'bold 64px "Fredoka",sans-serif'), toneMapped: false }), 0, 1.95, 0.53, 1.4, 0.45, 0);
   // bakery crates & bike rack
   for (let i = 0; i < 5; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.025, 6, 14, PI), mat(0x888888, 0.4, 0.8)); r.position.set(-26 + i * 0.5, 0.15, 44.5); scene.add(r); }
   // trees on far sidewalk
