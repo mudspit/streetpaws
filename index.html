@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Stray — A Puppy's Survival Tale</title>
+<meta name="claude:search" content="A 3D third-person survival game where you play a stray puppy living in a rainy city alley behind four restaurants. Dig through garbage, sniff out safe food, beg customers, dodge animal control and traffic, befriend other strays, and keep warm through the night. Open-world sandbox with day/night cycle, weather, skills, a survival journal and minimap, similar to Stray or a dog-life simulator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="rainfx"></div><div id="sniffOverlay"></div><div id="vignette"></div><div id="hurt"></div><div id="fade"></div>
+<div id="bubbles"></div>
+
+<div id="hud" class="hidden">
+  <div id="clock" class="panel"><div id="clockTop"><span id="dayTxt">Day 1</span><span id="timeTxt">6:00 PM</span></div><div id="wxTxt">🌆 Dusk · 14°C</div></div>
+  <div id="stats" class="panel">
+    <div class="stat" id="s-hp"><span class="ic">❤️</span><div class="bar"><i></i></div></div>
+    <div class="stat" id="s-hunger"><span class="ic">🍖</span><div class="bar"><i></i></div></div>
+    <div class="stat" id="s-thirst"><span class="ic">💧</span><div class="bar"><i></i></div></div>
+    <div class="stat" id="s-warmth"><span class="ic">🔥</span><div class="bar"><i></i></div></div>
+    <div class="stat" id="s-energy"><span class="ic">⚡</span><div class="bar"><i></i></div></div>
+    <div id="statusRow"></div>
+  </div>
+  <div id="rightcol">
+    <canvas id="minimap" width="200" height="260" class="panel"></canvas>
+    <div id="objective" class="panel"><div id="objTitle"></div><div id="objDesc"></div></div>
+  </div>
+  <div id="skills" class="panel"></div>
+  <div id="mouthItem" class="panel hidden"></div>
+  <div id="thought"></div>
+  <div id="toasts"></div>
+  <div id="prompt" class="hidden"></div>
+  <div id="action" class="hidden"><div id="actionLabel"></div><div class="bar"><i></i></div></div>
+  <div id="dialogue" class="hidden"><div id="dlgName"></div><div id="dlgText"></div><div id="dlgHint">press E or click to continue</div></div>
+  <div id="keyhelp">Tab: Journal · M: Mute · P: Pause</div>
+</div>
+
+<div id="title" class="overlay">
+  <div class="card">
+    <div class="paw">🐾</div>
+    <h1>STRAY</h1>
+    <h2>a puppy's survival tale</h2>
+    <p class="story">You're a little stray pup with big eyes and an empty tummy. The alley behind the restaurants is your whole world now — full of garbage, rain, kind strangers, mean ones, and other strays who might teach you how to make it.<br><b>Learn the streets. Stay fed. Stay warm. Find your family.</b></p>
+    <div class="controls">
+      <div><kbd>W A S D</kbd> move</div><div><kbd>Mouse</kbd> look (click to capture)</div>
+      <div><kbd>Shift</kbd> run</div><div><kbd>Space</kbd> jump</div>
+      <div><kbd>E</kbd> interact</div><div><kbd>Hold Q</kbd> sniff</div>
+      <div><kbd>F</kbd> bark</div><div><kbd>C</kbd> sneak / rest</div>
+      <div><kbd>X</kbd> eat carried</div><div><kbd>G</kbd> drop / share</div>
+    </div>
+    <button id="startBtn">Wake up 🐶</button>
+    <div class="small">Headphones recommended · Works with touch controls too</div>
+  </div>
+</div>
+
+<div id="journal" class="overlay hidden"><div class="card wide">
+  <h2>🐾 Survival Journal <button class="x" id="jClose">✕</button></h2>
+  <div class="cols"><div><h3>Lessons learned <span id="lessonCount"></span></h3><div id="lessonList"></div></div>
+  <div><h3>Skills</h3><div id="skillList"></div><h3>Pack</h3><div id="packList"></div><h3>Achievements</h3><div id="achList"></div></div></div>
+</div></div>
+<div id="pause" class="overlay hidden"><div class="card"><h2>Paused</h2><p>Take a breather, pup.</p><button id="resumeBtn">Resume</button><button id="gfxBtn" class="ghost">Graphics: High</button><button id="muteBtn" class="ghost">Sound: On</button></div></div>
+<div id="death" class="overlay hidden"><div class="card"><div class="paw">💔</div><h2 id="deathTitle">The streets are hard…</h2><p id="deathText"></p><button id="retryBtn">Try again, little one</button></div></div>
+<div id="ending" class="overlay hidden"><div class="card"><div class="paw">🏠</div><h2>You found your family</h2><p id="endText"></p><button id="keepBtn">Keep exploring</button></div></div>
+
+<div id="touch" class="hidden">
+  <div id="joy"><div id="joyKnob"></div></div>
+  <div id="tbtns"><button data-k="KeyE">E</button><button data-k="Space">⤒</button><button data-k="ShiftLeft">🏃</button><button data-k="KeyF">🔊</button><button data-k="KeyQ">👃</button><button data-k="KeyC">🐕</button><button data-k="KeyG">G</button><button data-k="KeyX">X</button></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/util.js"></script>
+<script src="js/dog.js"></script>
+<script src="js/world.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/entities.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
