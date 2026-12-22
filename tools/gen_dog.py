@@ -6,6 +6,7 @@ import json, struct, sys
 import numpy as np
 
 SRC, OUT = sys.argv[1], sys.argv[2]
+VAR = sys.argv[3] if len(sys.argv) > 3 else 'hero'   # hero | gus | pepper | biscuit | brutus
 rng = np.random.default_rng(7)
 
 # ---------------------------------------------------------------- rig
@@ -118,6 +119,15 @@ BI = {n: i for i, n in enumerate(BONE_ORDER)}   # = skin.joints order (verified 
 
 # ---------------------------------------------------------------- colours (linear)
 WHITE = np.array([.86, .85, .81]); BLACK = np.array([.05, .05, .055]); NOSE = np.array([.02, .02, .022]); EYE = np.array([.03, .016, .008]); GLINT = np.array([.9, .9, .9])
+# Each stray: coat/mark colours, ear shape, tail, bulk (body), head size, snout length, extras.
+V = dict(
+    hero=dict(coat=(.05, .05, .055), mark=(.86, .85, .81), ears='floppy', tail='long', bulk=1.0, head=1.0, snout=0.0),
+    gus=dict(coat=(.20, .21, .235), mark=(.62, .62, .60), ears='half', tail='long', bulk=1.03, head=1.0, snout=.008, scruff=90, patch=True),
+    pepper=dict(coat=(.012, .012, .016), mark=(.86, .85, .83), ears='pointy', tail='long', bulk=.90, head=.95, snout=.012, collar=(.55, .012, .012)),
+    biscuit=dict(coat=(.56, .29, .07), mark=(.86, .68, .40), ears='floppy', tail='plume', bulk=1.04, head=1.03, snout=-.008, bandana=(.02, .14, .50), ear=(.36, .15, .035)),
+    brutus=dict(coat=(.040, .022, .014), mark=(.42, .19, .055), ears='half', tail='stub', bulk=1.17, head=1.10, snout=.022, collar=(.012, .012, .012), studs=True),
+)[VAR]
+BLACK = np.array(V['coat']); WHITE = np.array(V['mark'])
 def mix(m): return BLACK + (WHITE - BLACK) * float(np.clip(m, 0, 1))
 def fur(p, n): return 0.0
 
@@ -136,54 +146,140 @@ def foreleg_c(p, n): return mix(1 - smooth(.30, .40, p[1]))
 def hindleg_c(p, n): return mix(1 - smooth(.15, .21, p[1]))
 def tail_c(p, n): return mix(smooth(-.50, -.55, p[2]))
 paw_c = lambda p, n: mix(1.0)
-ear_c = lambda p, n: mix(0.0)
+EARC = np.array(V.get('ear', V['coat']))
+ear_c = lambda p, n: EARC
 const = lambda c: (lambda p, n: c)
+
+if VAR == 'gus':          # old dog: grizzled muzzle and brows, one dark eye patch, salt-and-pepper coat
+    _head, _torso = head_c, torso_c
+    def head_c(p, n):
+        grey = max(smooth(.42, .50, p[2]), smooth(.69, .72, p[1]) * smooth(.40, .43, p[2]) * .8)
+        c = mix(max(grey, 0.0))
+        d = np.linalg.norm(p - np.array([.085, .675, .41])); k = 1 - smooth(.045, .075, d)
+        return c * (1 - k) + np.array([.07, .072, .08]) * k
+    def torso_c(p, n): return _torso(p, n) * (1 + .22 * np.sin(p[0] * 90 + p[2] * 37) * np.sin(p[2] * 71 + p[1] * 53))
+if VAR == 'pepper':       # jet black, small white blaze, chest star and paws only
+    def head_c(p, n):
+        x, y, z = p
+        blaze = (1 - smooth(.006, .02, abs(x))) * smooth(.40, .45, z) * smooth(-.1, .3, n[1]) * (1 - smooth(.55, .57, z))
+        return mix(max(blaze, smooth(.25, -.25, n[1]) * smooth(.42, .48, z) * .5))
+    def torso_c(p, n): return mix((1 - smooth(.03, .075, np.linalg.norm(p - np.array([0, .39, .42])))))
+    neck_c = lambda p, n: mix(0.0)
+    def foreleg_c(p, n): return mix(1 - smooth(.09, .13, p[1]))
+    def hindleg_c(p, n): return mix(1 - smooth(.07, .10, p[1]))
+if VAR == 'brutus':       # black-and-tan: tan muzzle, brow dots, chest and lower legs
+    def head_c(p, n):
+        x, y, z = p
+        muzzle = smooth(.455, .485, z) * (1 - smooth(.3, .75, n[1]))
+        brow = 1 - smooth(.016, .028, np.linalg.norm(np.array([abs(x), y, z]) - np.array([.052, .737, .425])))
+        cheek = smooth(.1, -.4, n[1]) * smooth(.36, .42, z)
+        return mix(max(muzzle, brow, cheek))
+    def torso_c(p, n): return mix((1 - smooth(.035, .065, np.linalg.norm(np.array([abs(p[0]) - .055, p[1] - .40, (p[2] - .42) * .5])))))
+    neck_c = lambda p, n: mix(0.0)
+    def foreleg_c(p, n): return mix(1 - smooth(.17, .23, p[1]))
+    def hindleg_c(p, n): return mix(1 - smooth(.11, .17, p[1]))
+    def tail_c(p, n): return mix(0.0)
+K = V['bulk']; HK = V['head']; SN = V['snout']
+def scaled(r, k): return [x * k for x in r]
 
 B = Builder()
 # torso (deep, chunky puppy barrel) ----------------------------------------
 tp = [(0, .415, -.36), (0, .42, -.27), (0, .425, -.12), (0, .42, .02), (0, .405, .14), (0, .405, .24), (0, .42, .315)]
-V, F = sweep(tp, [.092, .12, .10, .115, .128, .13, .10], [.118, .148, .125, .15, .165, .165, .13], rings=26, sides=22, ncap=5)
-B.add(V, F, ['Hips', 'Spine', 'Chest', 'LeftHindUpLeg', 'RightHindUpLeg', 'LeftFrontUpLeg', 'RightFrontUpLeg', 'Neck'], torso_c)
+G, F = sweep(tp, scaled([.092, .12, .10, .115, .128, .13, .10], K), scaled([.118, .148, .125, .15, .165, .165, .13], min(K, 1.1)), rings=26, sides=22, ncap=5)
+B.add(G, F, ['Hips', 'Spine', 'Chest', 'LeftHindUpLeg', 'RightHindUpLeg', 'LeftFrontUpLeg', 'RightFrontUpLeg', 'Neck'], torso_c)
 # neck ----------------------------------------------------------------------
-V, F = sweep([(0, .46, .17), (0, .54, .245), (0, .615, .32)], [.10, .088, .078], [.115, .097, .086], rings=8, sides=18, ncap=3)
-B.add(V, F, ['Chest', 'Neck', 'Head', 'Spine'], neck_c)
+G, F = sweep([(0, .46, .17), (0, .54, .245), (0, .615, .32)], scaled([.10, .088, .078], K), scaled([.115, .097, .086], K), rings=8, sides=18, ncap=3)
+B.add(G, F, ['Chest', 'Neck', 'Head', 'Spine'], neck_c)
 # head: big round puppy skull + short blunt muzzle ------------------------------
-hp = [(0, .652, .265), (0, .668, .33), (0, .664, .39), (0, .636, .44), (0, .612, .485), (0, .598, .52), (0, .592, .545)]
-V, F = sweep(hp, [.078, .108, .106, .08, .062, .052, .044], [.08, .11, .104, .08, .062, .052, .044], rings=24, sides=20, ncap=4, up=(1, 0, 0))
-B.add(V, F, ['Head', 'Neck', 'Jaw'], head_c)
+hp = [(0, .652, .265), (0, .668, .33), (0, .664, .39), (0, .636, .44), (0, .612, .485 + SN * .4), (0, .598, .52 + SN * .8), (0, .592, .545 + SN)]
+G, F = sweep(hp, scaled([.078, .108, .106, .08, .062, .052, .044], HK), scaled([.08, .11, .104, .08, .062, .052, .044], HK), rings=24, sides=20, ncap=4, up=(1, 0, 0))
+B.add(G, F, ['Head', 'Neck', 'Jaw'], head_c)
 # lower jaw
-V, F = sweep([(0, .552, .385), (0, .547, .44), (0, .546, .50)], [.04, .036, .028], [.02, .018, .014], rings=8, sides=14, ncap=3)
-B.add(V, F, None, const(mix(.85)), fixed='Jaw')
+G, F = sweep([(0, .552 - (HK - 1) * .2, .385), (0, .547 - (HK - 1) * .25, .44 + SN * .4), (0, .546 - (HK - 1) * .25, .50 + SN)], [.04, .036, .028], [.02, .018, .014], rings=8, sides=14, ncap=3)
+B.add(G, F, None, const(mix(.85) if VAR in ('hero', 'biscuit') else mix(1.0) if VAR in ('gus', 'brutus') else mix(.0)), fixed='Jaw')
 # nose
-V, F = ellip((0, .602, .586), (.033, .027, .024), sides=14, rings=7)
-B.add(V, F, None, const(NOSE), fixed='Head')
+G, F = ellip((0, .602, .586 + SN), (.033, .027, .024), sides=14, rings=7)
+B.add(G, F, None, const(NOSE), fixed='Head')
 # eyes (+ glints)
 for sx in (1, -1):
-    V, F = ellip((sx * .079, .682, .425), (.027, .029, .023), sides=14, rings=7, fwd=(sx * .5, 0, .87)); B.add(V, F, None, const(EYE), fixed='Head')
-    V, F = ellip((sx * .07, .696, .447), (.0085, .0085, .0085), sides=8, rings=4); B.add(V, F, None, const(GLINT), fixed='Head')
-# ears: big, floppy, folded over
+    G, F = ellip((sx * .079 * HK, .682, .425 + (HK - 1) * .2), (.027, .029, .023) if VAR in ('hero', 'biscuit') else (.022, .022, .019), sides=14, rings=7, fwd=(sx * .5, 0, .87)); B.add(G, F, None, const(EYE), fixed='Head')
+    G, F = ellip((sx * .07 * HK, .696 if VAR in ('hero', 'biscuit') else .692, .447 + (HK - 1) * .2), (.0085, .0085, .0085), sides=8, rings=4); B.add(G, F, None, const(GLINT), fixed='Head')
+# ears
 for nm, sx in (('LeftEar', 1), ('RightEar', -1)):
-    ep = [(sx * .06, .73, .345), (sx * .108, .715, .348), (sx * .145, .672, .355), (sx * .158, .612, .362), (sx * .15, .565, .366)]
-    V, F = sweep(ep, [.013, .012, .011, .010, .009], [.05, .066, .072, .064, .04], rings=16, sides=12, up=(0, 0, 1), ncap=3)
-    B.add(V, F, ['Head', nm], ear_c)
+    if V['ears'] == 'floppy':
+        ep = [(sx * .06, .73, .345), (sx * .108, .715, .348), (sx * .145, .672, .355), (sx * .158, .612, .362), (sx * .15, .565, .366)]
+        th, wd = [.013, .012, .011, .010, .009], [.05, .066, .072, .064, .04]
+    elif V['ears'] == 'pointy':
+        ep = [(sx * .058, .735, .34), (sx * .08, .775, .337), (sx * .098, .815, .334), (sx * .11, .85, .332), (sx * .117, .875, .33)]
+        th, wd = [.018, .015, .012, .009, .005], [.046, .042, .031, .019, .006]
+    else:   # half: stands up, tip folds over
+        ep = [(sx * .06 * HK, .735 + (HK - 1) * .2, .34), (sx * .095 * HK, .79 + (HK - 1) * .2, .342), (sx * .13 * HK, .79 + (HK - 1) * .2, .358), (sx * .148 * HK, .755 + (HK - 1) * .2, .382), (sx * .152 * HK, .725 + (HK - 1) * .2, .395)]
+        th, wd = [.016, .013, .011, .009, .006], [.048, .046, .037, .025, .01]
+    G, F = sweep(ep, th, wd, rings=16, sides=12, up=(0, 0, 1), ncap=3)
+    B.add(G, F, ['Head', nm], ear_c)
 # front legs ------------------------------------------------------------
 for sx, S in ((1, 'Left'), (-1, 'Right')):
     lp = [(sx * .092, .43, .19), (sx * .090, .30, .198), (sx * .089, .217, .205), (sx * .088, .12, .216), (sx * .088, .062, .218)]
-    V, F = sweep(lp, [.062, .05, .04, .031, .029], [.068, .054, .043, .033, .031], rings=14, sides=14, up=(0, 0, 1), cap0=True, cap1=False, ncap=3)
-    B.add(V, F, [S + 'FrontUpLeg', S + 'FrontElbow', S + 'FrontLeg', S + 'FrontFoot', 'Chest'], foreleg_c)
-    V, F = sweep([(sx * .088, .05, .205), (sx * .088, .03, .24), (sx * .088, .024, .288)], [.034, .038, .034], [.034, .034, .024], rings=8, sides=14, up=(0, 1, 0), ncap=3)
-    B.add(V, F, [S + 'FrontLeg', S + 'FrontFoot'], paw_c)
+    G, F = sweep(lp, scaled([.062, .05, .04, .031, .029], K), scaled([.068, .054, .043, .033, .031], K), rings=14, sides=14, up=(0, 0, 1), cap0=True, cap1=False, ncap=3)
+    B.add(G, F, [S + 'FrontUpLeg', S + 'FrontElbow', S + 'FrontLeg', S + 'FrontFoot', 'Chest'], foreleg_c)
+    G, F = sweep([(sx * .088, .05, .205), (sx * .088, .03, .24), (sx * .088, .024, .288)], scaled([.034, .038, .034], K), scaled([.034, .034, .024], K), rings=8, sides=14, up=(0, 1, 0), ncap=3)
+    B.add(G, F, [S + 'FrontLeg', S + 'FrontFoot'], paw_c)
 # hind legs -------------------------------------------------------------
 for sx, S in ((1, 'Left'), (-1, 'Right')):
     lp = [(sx * .108, .42, -.25), (sx * .118, .32, -.232), (sx * .109, .225, -.185), (sx * .107, .15, -.24), (sx * .106, .10, -.268), (sx * .106, .06, -.262)]
-    V, F = sweep(lp, [.088, .074, .054, .037, .03, .028], [.098, .09, .06, .04, .032, .03], rings=18, sides=14, up=(0, 0, 1), cap0=True, cap1=False, ncap=3)
-    B.add(V, F, [S + 'HindUpLeg', S + 'HindLeg', S + 'HindHock', S + 'HindFoot', 'Hips'], hindleg_c)
-    V, F = sweep([(sx * .106, .05, -.272), (sx * .106, .03, -.24), (sx * .106, .024, -.19)], [.034, .038, .034], [.034, .034, .024], rings=8, sides=14, up=(0, 1, 0), ncap=3)
-    B.add(V, F, [S + 'HindHock', S + 'HindFoot'], paw_c)
+    G, F = sweep(lp, scaled([.088, .074, .054, .037, .03, .028], K), scaled([.098, .09, .06, .04, .032, .03], K), rings=18, sides=14, up=(0, 0, 1), cap0=True, cap1=False, ncap=3)
+    B.add(G, F, [S + 'HindUpLeg', S + 'HindLeg', S + 'HindHock', S + 'HindFoot', 'Hips'], hindleg_c)
+    G, F = sweep([(sx * .106, .05, -.272), (sx * .106, .03, -.24), (sx * .106, .024, -.19)], scaled([.034, .038, .034], K), scaled([.034, .034, .024], K), rings=8, sides=14, up=(0, 1, 0), ncap=3)
+    B.add(G, F, [S + 'HindHock', S + 'HindFoot'], paw_c)
 # tail ------------------------------------------------------------------
-tl = [(0, .45, -.32), (0, .47, -.40), (.02, .495, -.48), (.045, .515, -.55), (.07, .53, -.605)]
-V, F = sweep(tl, [.036, .05, .056, .046, .014], [.036, .05, .056, .046, .014], rings=14, sides=14, ncap=3)
-B.add(V, F, ['Hips', 'Tail', 'TailTip'], tail_c)
+if V['tail'] == 'stub':
+    G, F = sweep([(0, .46, -.34), (0, .485, -.385), (0, .50, -.425)], [.04, .034, .022], [.04, .034, .022], rings=8, sides=14, ncap=3)
+    B.add(G, F, ['Hips', 'Tail'], tail_c)
+else:
+    fat = 1.35 if V['tail'] == 'plume' else 1.0
+    tl = [(0, .45, -.32), (0, .47, -.40), (.02, .495, -.48), (.045, .515, -.55), (.07, .53, -.605)]
+    tr = [.036, .05 * fat, .056 * fat, .046 * fat, .014]
+    G, F = sweep(tl, tr, tr, rings=14, sides=14, ncap=3)
+    B.add(G, F, ['Hips', 'Tail', 'TailTip'], tail_c)
+
+# extras ----------------------------------------------------------------
+NECK_C = np.array([0, .592, .29]); NECK_U = np.array([0, .707, -.707]); NECK_X = np.array([1., 0, 0])
+def on_collar(a, rx, ry): return NECK_C + np.cos(a) * rx * NECK_X + np.sin(a) * ry * NECK_U
+if 'collar' in V:
+    rx, ry = .097 * K, .115 * K
+    loop = [on_collar(a, rx, ry) for a in np.linspace(0, 2 * np.pi, 25)]
+    G, F = sweep(loop, .013, .013, rings=49, sides=8, up=(0, .707, .707), cap0=False, cap1=False)
+    F = F[np.all(F < len(G) - 0, axis=1)]
+    B.add(G, F, ['Neck', 'Chest'], const(np.array(V['collar'])))
+    G, F = ellip(on_collar(-np.pi / 2, rx, ry + .022), (.019, .019, .008), sides=10, rings=5); B.add(G, F, ['Neck', 'Chest'], const(np.array([.55, .45, .18])))
+    if V.get('studs'):
+        for a in np.linspace(0, 2 * np.pi, 12, endpoint=False):
+            G, F = ellip(on_collar(a, rx + .012, ry + .012), (.011, .011, .011), sides=7, rings=4); B.add(G, F, ['Neck', 'Chest'], const(np.array([.6, .6, .62])))
+if 'bandana' in V:   # triangle draped over the chest
+    def chest_z(x, y): return .315 + .115 * np.sqrt(max(0.05, 1 - (x / (.11 * K)) ** 2 - ((y - .42) / .145) ** 2))
+    G = []; F = []; R, Cn = 9, 11
+    for i in range(R):
+        t = i / (R - 1); y = .53 - .16 * t; half = .10 * K * (1 - t) + .004
+        for j in range(Cn):
+            x = -half + 2 * half * j / (Cn - 1); G.append((x, y - (.022 * (x / (.10 * K)) ** 2), max(chest_z(x, y), .37) + .016))
+    for i in range(R - 1):
+        for j in range(Cn - 1):
+            a = i * Cn + j; F += [[a, a + Cn, a + 1], [a + 1, a + Cn, a + Cn + 1]]
+    cloth = np.array(V['bandana'])
+    B.add(np.array(G), np.array(F), ['Neck', 'Chest'], lambda p, n: cloth, nrm_override=np.tile([0, .1, .995], (len(G), 1)))
+    G, F = sweep([on_collar(a, .098 * K, .116 * K) for a in np.linspace(0, 2 * np.pi, 25)], .011, .011, rings=49, sides=7, up=(0, .707, .707), cap0=False, cap1=False)
+    B.add(G, F, ['Neck', 'Chest'], const(cloth))
+if V.get('scruff'):  # shaggy tufts along the back, chest and hips
+    rng = np.random.default_rng(11)
+    for _ in range(V['scruff']):
+        z = rng.uniform(-.33, .27); a = rng.uniform(-.25, 1.25) * np.pi
+        rx = np.interp(z, [-.36, -.27, -.12, .02, .14, .24, .315], [.092, .12, .10, .115, .128, .13, .10]) * K
+        ry = np.interp(z, [-.36, -.27, -.12, .02, .14, .24, .315], [.118, .148, .125, .15, .165, .165, .13])
+        cy = np.interp(z, [-.36, -.27, -.12, .02, .14, .24, .315], [.415, .42, .425, .42, .405, .405, .42])
+        base = np.array([np.cos(a) * rx * .93, cy + np.sin(a) * ry * .93, z]); out = np.array([np.cos(a) / rx, np.sin(a) / ry, 0]); out /= np.linalg.norm(out)
+        tip = base + out * .014 + np.array([0, -.016, -.045])
+        G, F = sweep([base, tip], [.02, .002], [.02, .002], rings=3, sides=5, ncap=1)
+        B.add(G, F, ['Hips', 'Spine', 'Chest'], const(torso_c(base, out) * rng.uniform(.95, 1.12)))
 
 # ---------------------------------------------------------------- stitch the GLB
 data = open(SRC, 'rb').read(); jl = struct.unpack('<I', data[12:16])[0]; j = json.loads(data[20:20 + jl]); bl = struct.unpack('<I', data[20 + jl:24 + jl])[0]
@@ -223,7 +319,7 @@ for an in j['animations']:
     for s in an['samplers']: s['input'] = accmap[s['input']]; s['output'] = accmap[s['output']]
 j['accessors'] = newacc; j['bufferViews'] = newbv; j['buffers'] = [{'byteLength': len(blob)}]
 j['materials'][0]['doubleSided'] = False; j['materials'][0]['pbrMetallicRoughness']['roughnessFactor'] = 0.9
-j['nodes'][0].setdefault('extras', {})['plan'] = 'dog-collie-pup'
+j['nodes'][0].setdefault('extras', {})['plan'] = 'dog-collie-pup' if VAR == 'hero' else 'dog-' + VAR
 js = json.dumps(j, separators=(',', ':')).encode()
 while len(js) % 4: js += b' '
 while len(blob) % 4: blob.append(0)

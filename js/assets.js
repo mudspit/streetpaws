@@ -6,7 +6,7 @@
    ==================================================================== */
 const ASSETS = {};
 const ASSET_FILES = {
-  dog: 'dog-collie-pup', cat: 'cat-option-b-base', pigeon: 'pigeon-base', rat: 'rat-base',
+  dog: 'dog-collie-pup', dog_gus: 'dog-gus', dog_pepper: 'dog-pepper', dog_biscuit: 'dog-biscuit', dog_brutus: 'dog-brutus', cat: 'cat-option-b-base', pigeon: 'pigeon-base', rat: 'rat-base',
   skip: 'construction-dumpster-2de7ae', crate1: 'wooden-crate-b9c96a', crate2: 'timber-crate-ba0739',
   hydrant: 'fire-hydrant-b68b17', hotdog: 'hot-dog-cart-115192', taxi: 'city-taxi-eefa91',
   van1: 'delivery-van-84f155', van2: 'boxy-delivery-van-a3ceae', wheelie: 'roll-out-wheelie-bin-3b540e',
@@ -103,9 +103,10 @@ function makeCatGLB() {
 /* ---------------- dog (skinned, posed on top of Idle/Walk/Run clips) ---------------- */
 const DOG_BONES = ['Hips', 'Spine', 'Chest', 'Neck', 'Head', 'Jaw', 'LeftEar', 'RightEar', 'LeftFrontUpLeg', 'LeftFrontElbow', 'LeftFrontLeg', 'RightFrontUpLeg', 'RightFrontElbow', 'RightFrontLeg', 'Tail', 'TailTip', 'LeftHindUpLeg', 'LeftHindLeg', 'LeftHindHock', 'RightHindUpLeg', 'RightHindLeg', 'RightHindHock'];
 function makeDogGLB(o) {
-  const a = ASSETS.dog, sc = new THREE.Group(), root = new THREE.Group();
+  const nm = o.variant && ASSETS['dog_' + o.variant] ? 'dog_' + o.variant : 'dog';
+  const a = ASSETS[nm], sc = new THREE.Group(), root = new THREE.Group();
   const tint = o.tint !== undefined ? o.tint : (o.bwTint !== undefined ? o.bwTint : 0xffffff);
-  const w = inst('dog', { s: 1, tint, grime: 0.35, bw: true }); sc.add(w); sc.scale.setScalar((o.size || 1) * 0.74); root.add(sc);
+  const w = inst(nm, { s: 1, tint, grime: 0.35 }); sc.add(w); sc.scale.setScalar((o.size || 1) * 0.74); root.add(sc);
   const src = w.userData.src, B = {}; DOG_BONES.forEach(n => { B[n] = src.getObjectByName(n); });
   const A = _anim(a, a, src);
   const anchor = new THREE.Group(); anchor.position.set(0, -0.07, 0.13); anchor.scale.setScalar(0.9); if (B.Head) B.Head.add(anchor);

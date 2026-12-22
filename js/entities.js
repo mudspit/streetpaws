@@ -87,7 +87,7 @@ const FRIEND_DEFS = [
 ];
 function spawnFriends() {
   FRIEND_DEFS.forEach(def => {
-    const dog = makeDog(def.look), e = {
+    const dog = makeDog(Object.assign({ variant: def.id }, def.look)), e = {
       kind: 'dog', id: def.id, name: def.name, dog, size: def.size, r: 0.3 * def.size, pos: new THREE.Vector3(def.home[0], 0, def.home[1]), home: new THREE.Vector3(def.home[0], 0, def.home[1]),
       yaw: rnd(0, TAU), speed: 0, state: 'idle', timer: rnd(1, 4), trust: 0, friend: false, following: false, met: false, fear: 0, seen: 0, pose: 'stand', wag: 0.2, cool: 0, tx: def.home[0], tz: def.home[1], greeted: 0, lookYaw: 0, hp: 100,
       bubblePos() { return _tv.set(this.pos.x, this.pos.y + 0.75 * this.size, this.pos.z); }
