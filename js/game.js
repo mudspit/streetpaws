@@ -126,7 +126,7 @@ function doBark() {
 }
 P.mouth = { bubblePos() { return { x: P.x + P.face * 30, y: P.y - P.z - 130 }; } };
 function hurtPlayer(n, msg) {
-  if (G.over || G.caught) return; G.hp = Math.max(0, G.hp - n); flashHurt(0.9); if (msg) toast('💢 ' + msg, '', 'bad'); Sfx.heart();
+  if (G.over || G.caught) return; P.pain = 1.1; G.hp = Math.max(0, G.hp - n); flashHurt(0.9); if (msg) toast('💢 ' + msg, '', 'bad'); Sfx.heart();
   if (G.sleeping) wakeUp(); P.action = null; setAction(null); if (G.hp <= 0) die(msg || 'The streets were too hard.');
 }
 function goHome() { P.x = 260; P.y = 590; P.z = P.vx = P.vy = P.vz = 0; view.cam = 0; }
@@ -180,6 +180,7 @@ function digDumpster(d, top) {
 }
 function eatFood(def) {
   const full = G.hunger >= 98; G.hunger = clamp(G.hunger + def.hunger, 0, 100); if (def.hp) { G.hp = clamp(G.hp + def.hp, 0, 100); if (def.hp < 0) flashHurt(0.5); }
+  if (def.q === 2) { cast.recovery.meal = true; P.joy = 1.6; }
   if (def.sick) G.sick += def.sick; if (def.lesson) learn(def.lesson);
   if (def.q === 0) { Sfx.bad(); toast('🤢 Blegh! ' + def.name, 'That was a bad idea. Sniff before you eat!', 'bad'); think('Ugh… my tummy…', 3); }
   else if (!F.ate) { achieve('firstmeal'); toast('🍖 Yum!', def.name + ' (+' + def.hunger + ')', 'good'); }
@@ -200,13 +201,13 @@ function doGive() {
   if (c.def.toy) {
     let tgt = null, td = 320; FRIENDS.forEach(f => { const d = near(f); if (d < td && f.id !== 'gus' && f.id !== 'brutus') { td = d; tgt = f; } });
     const sd = near(SAM);
-    if (tgt && !(sd < td && sd < 220)) { throwToy(c); G.score += 6; addXP('charm', 1.5); Sfx.good(); tgt.trust = Math.min(3, tgt.trust + 1); tgt.met = true; say(tgt, pick(['Fetch! Fetch!', 'Wheee!', 'Throw it again!', 'Best game ever!']), 2.2); toast('🎾 You played with ' + tgt.name, 'Trust ' + tgt.trust + '/3', 'good'); learn('pack'); checkFriend(tgt); return; }
-    if (sd < 220) { throwToy(c); G.score += 6; addXP('charm', 1.5); Sfx.good(); say(SAM, pick(['Ha! Go get it, kid.', 'Good arm on me, huh?', 'Fetch, little buddy!']), 2.6); if (!F.playedSam) { F.playedSam = true; G.samTrust = Math.min(5, G.samTrust + 1); toast('💛 Sam laughs — he likes you', 'Trust ' + G.samTrust, 'good'); learn('kind'); } return; }
+    if (tgt && !(sd < td && sd < 220)) { tgt.delighted = 2; P.joy = 2; throwToy(c); G.score += 6; addXP('charm', 1.5); Sfx.good(); tgt.trust = Math.min(3, tgt.trust + 1); tgt.met = true; say(tgt, pick(['Fetch! Fetch!', 'Wheee!', 'Throw it again!', 'Best game ever!']), 2.2); toast('🎾 You played with ' + tgt.name, 'Trust ' + tgt.trust + '/3', 'good'); learn('pack'); checkFriend(tgt); return; }
+    if (sd < 220) { P.joy = 2; throwToy(c); G.score += 6; addXP('charm', 1.5); Sfx.good(); say(SAM, pick(['Ha! Go get it, kid.', 'Good arm on me, huh?', 'Fetch, little buddy!']), 2.6); if (!F.playedSam) { F.playedSam = true; G.samTrust = Math.min(5, G.samTrust + 1); toast('💛 Sam laughs — he likes you', 'Trust ' + G.samTrust, 'good'); learn('kind'); } return; }
     throwToy(c); think('Fetch it! 🎾', 1.6); return;
   }
   let tgt = null, td = 230; FRIENDS.forEach(f => { const d = near(f); if (d < td && f.id !== 'gus') { td = d; tgt = f; } });
-  if (tgt && tgt.id === 'brutus') { if (c.def.q === 2) { if (giveToBrutus()) dropCarry(true); } else think('He won\'t take that.', 2); return; }
-  if (tgt) { dropCarry(true); tgt.trust = Math.min(3, tgt.trust + 2); tgt.met = true; Sfx.eat(); say(tgt, pick(['Thanks, pup!', 'Mmm! For me?', 'You\'re kind.']), 2.2); toast('🐕 You shared with ' + tgt.name, 'Trust ' + tgt.trust + '/3', 'good'); G.score += 8; learn('pack'); checkFriend(tgt); return; }
+  if (tgt && tgt.id === 'brutus') { if (c.def.q === 2) { if (giveToBrutus()) { cast.bond(tgt); dropCarry(true); } } else think('He won\'t take that.', 2); return; }
+  if (tgt) { if (c.def.q === 2) cast.bond(tgt); dropCarry(true); tgt.trust = Math.min(3, tgt.trust + 2); tgt.met = true; Sfx.eat(); say(tgt, pick(['Thanks, pup!', 'Mmm! For me?', 'You\'re kind.']), 2.2); toast('🐕 You shared with ' + tgt.name, 'Trust ' + tgt.trust + '/3', 'good'); G.score += 8; learn('pack'); checkFriend(tgt); return; }
   if (near(SAM) < 200 && c.def.q === 2) { dropCarry(true); G.samTrust = Math.min(5, G.samTrust + 1); say(SAM, 'For me? …Ha. Thanks, little buddy.', 3); toast('💛 Sam is touched', 'Trust ' + G.samTrust, 'good'); learn('kind'); return; }
   dropCarry(); Sfx.pickup();
 }
@@ -228,13 +229,19 @@ function findTargets() {
     if (f.def.toy) { add(d, 1, 'Play with the ' + f.def.name.toLowerCase(), 'Pounce! · <kbd>G</kbd> carry it and play fetch', () => playToy(f)); return; }
     const known = inS || d < 70; add(d, 1, 'Eat ' + (known ? f.def.name : 'the scraps'), (inS ? qText(f.def.q) + ' · ' : 'Hold Q to check · ') + '<kbd>G</kbd> carry it', () => { removeFood(f); eatAction(f.def); });
   });
-  WORLD.taps.forEach(t => { const d = near(t); if (d < 110 && low) add(d, 1.5, 'Drink clean water', 'Safe and fresh', () => { Sfx.drink(); startAction({ label: 'Drinking…', dur: 2.4, drink: true, onTick: dt => { G.thirst = Math.min(100, G.thirst + dt * 16); }, onDone: () => { F.drank = true; learn('water'); G.sick = Math.max(0, G.sick - 10); addXP('nose', 0.5); } }); }); });
+  WORLD.taps.forEach(t => { const d = near(t); if (d < 110 && low) add(d, 1.5, 'Drink clean water', 'Safe and fresh', () => { Sfx.drink(); startAction({ label: 'Drinking…', dur: 2.4, drink: true, onTick: dt => { G.thirst = Math.min(100, G.thirst + dt * 16); }, onDone: () => { cast.recovery.water = true; P.relief = 1.7; F.drank = true; learn('water'); G.sick = Math.max(0, G.sick - 10); addXP('nose', 0.5); } }); }); });
   WORLD.puddles.forEach(p => { const d = near(p); if (p.size > 0.2 && d < p.r + 40 && low) add(d, -0.4, 'Drink from the puddle', 'Risky — could make you sick', () => { Sfx.drink(); startAction({ label: 'Lapping…', dur: 2.0, drink: true, onTick: dt => { G.thirst = Math.min(100, G.thirst + dt * 14); }, onDone: () => { F.drank = true; learn('water'); if (Math.random() < 0.3 - G.skills.nose.lv * 0.03) { G.sick += 30; toast('🤢 Tasted funny…', 'Puddles can make you sick.', 'bad'); } } }); }); });
   if (inHide(P.x, P.y) && inHide(P.x, P.y).name === 'den') add(50, 2, 'Sleep in the den', G.t > 6 && G.t < 18 ? 'A nap in daylight is fine too' : 'Warm, hidden, and safe', () => { if (G.energy > 96 && G.t > 6 && G.t < 20) think('I\'m not tired yet.', 2); else startSleep(); });
   FRIENDS.forEach(f => {
     const d = near(f); if (d >= (f.id === 'gus' ? 190 : 170)) return;
     if (f.id === 'brutus') { if (RIVAL.truce > 0) add(d, 0, 'Brutus (resting)', 'He\'s calm. For now.', () => think('Better not push my luck.', 2)); return; }
     if (f.id === 'biscuit' && f.fear > 0.3 && !f.friend) return;
+    if (f.id === 'gus' && G.carry?.def.q === 2 && F.gus) {
+      add(d, 1, 'Share food with Old Gus', 'Help him recover', () => {
+        cast.bond(f); dropCarry(true); Sfx.eat(); say(f, 'Thank you, little one.', 2);
+      });
+      return;
+    }
     const lab = f.id === 'gus' ? 'Talk to Old Gus' : !f.met ? 'Greet ' + f.name : f.friend ? (f.following ? 'Tell ' + f.name + ' to stay' : 'Ask ' + f.name + ' to follow') : 'Befriend ' + f.name;
     add(d, f.following ? -0.5 : 0.8, lab, f.id === 'gus' || f.friend ? '' : '<kbd>G</kbd> share food to speed things up', () => interactDog(f));
   });
@@ -266,8 +273,8 @@ function readFlyer() { startDialogue('Flyer', ['"LOST PUPPY. Answers to Buddy. P
 function interactSam() {
   if (!F.metSam) { F.metSam = true; startDialogue('Old Sam', ['*A white-bearded man holds out a hand, slowly.*', 'Easy, little guy. Name\'s Sam. I won\'t hurt you.', 'You\'re skinny as a rail. Come, sit. The fire\'s free.'], () => { G.samTrust = Math.max(1, G.samTrust); learn('kind'); G.score += 15; }); return; }
   if (G.clock - (G.samPet || -99) < 25) { say(SAM, pick(['Good pup.', 'Stay as long as you like.', 'You remind me of a dog I had.']), 2.5); return; }
-  G.samPet = G.clock; G.samTrust = Math.min(5, G.samTrust + 1); addXP('charm', 3); G.warmth = Math.min(100, G.warmth + 10); Sfx.good(); toast('💛 Sam pets you', 'Trust ' + G.samTrust + '/5', 'good');
-  if (G.samTrust >= 2 && G.samDay !== G.day) { G.samDay = G.day; setTimeout(() => { say(SAM, 'Here — I saved you some of my supper.', 3.2); spawnFood(pick(['sausage', 'burger', 'noodles']), SAM.x - 80, SAM.y + 40, 70, true); }, 900); } else say(SAM, pick(['Who\'s a good boy?', 'You\'re warm, at least.', 'Rough night, huh?']), 2.5);
+  cast.recovery.care = true; P.joy = 2.5; G.samPet = G.clock; G.samTrust = Math.min(5, G.samTrust + 1); addXP('charm', 3); G.warmth = Math.min(100, G.warmth + 10); Sfx.good(); toast('💛 Sam pets you', 'Trust ' + G.samTrust + '/5', 'good');
+  if (G.samTrust >= 2 && G.samDay !== G.day) { G.samDay = G.day; setTimeout(() => { SAM.offering = 3.2; say(SAM, 'Here — I saved you some of my supper.', 3.2); spawnFood(pick(['sausage', 'burger', 'noodles']), SAM.x - 80, SAM.y + 40, 70, true); }, 900); } else say(SAM, pick(['Who\'s a good boy?', 'You\'re warm, at least.', 'Rough night, huh?']), 2.5);
   checkEnding();
 }
 function interactDog(e) {
@@ -310,6 +317,7 @@ function updateSurvival(dt, gdt) {
   let heat = 0; if (G.nearFire) { heat += 2.4 * (1 - hT / 260); cold *= 0.4; } if (inDen) cold *= 0.2; else if (sheltered) cold *= 0.8; if (warmVent) { heat += 1.1; cold *= 0.4; } if (buddies) { heat += 0.38 * buddies; cold *= 0.7; } if (dayHeat > 0.3 && !sheltered && G.weather.rain < 0.2) heat += 0.18 * dayHeat;
   if (sl) cold *= 0.8;
   G.warmth = clamp(G.warmth + (heat - cold) * gdt, 0, 100);
+  cast.update(dt, gdt, inDen || sheltered || G.nearFire || G.packWarm);
   if (G.warmth < 40 && (G.nearFire || warmVent || inDen)) learn('warm');
   const sk = 1 - (G.skills.stamina.lv - 1) * 0.05;
   G.hunger = clamp(G.hunger - gdt * 0.15 * (run ? 1.3 : 1) * (sl ? 0.35 : 1), 0, 100); G.thirst = clamp(G.thirst - gdt * 0.21 * (run ? 1.3 : 1) * (sl ? 0.4 : 1), 0, 100);
@@ -392,7 +400,7 @@ function drawPup() {
   if (a.eat || a.drink || a.dig || P.sniff) { o.rot = 0.17 + Math.sin(t * (a.dig ? 22 : 12)) * 0.05; o.pivot = -0.2; }
   if (a.play) { name = 'pup-run'; o.anim = { phi: t * 14, amp: 1, run: true }; o.bob = Math.abs(Math.sin(t * 9)) * 26; o.flip = Math.sin(t * 4) < 0; }
   if (P.bark > 0.2) o.bob = (o.bob || 0) + 10;
-  sprite(name, x, y - P.z, o);
+  if (!cast.draw(P, cast.pupFrame(), x, y - P.z, o)) sprite(name, x, y - P.z, o);
   if (G.carry) { const mx = x + P.face * (name === 'pup-run' ? 66 : 62), my = y - P.z - (name === 'pup-sit' ? 68 : 58) - (o.bob || 0); foodArt(G.carry.def.shape, mx, my + 8, 0.8, G.carry.key); }
   if (G.sleeping) for (let i = 0; i < 3; i++) { const k = (t * 0.5 + i / 3) % 1; ctx.globalAlpha = 1 - k; label(x + 50 + k * 50, y - 90 - k * 80, 'Z', 18 + k * 20, '#dfe8ff'); ctx.globalAlpha = 1; }
   if (P.pose === 'beg') sprite('heart', x + P.face * 30, y - 150 + Math.sin(t * 4) * 6, { s: 0.4 });
@@ -406,7 +414,7 @@ function drawStray(e) {
   else if (e.pose === 'lie') { o.sy = 0.68; o.sx = 1.08; }
   else if (e.pose === 'sit') { o.rot = -0.2; o.pivot = -0.3; }
   else o.sy = 1 + Math.sin(t * 2.6) * 0.012;
-  sprite(e.id, e.x, e.y, o);
+  if (!cast.draw(e, cast.dogFrame(e), e.x, e.y, o)) sprite(e.id, e.x, e.y, o);
   if (e.met && !e.friend && e.id !== 'gus' && e.id !== 'brutus' && near(e) < 350) for (let i = 0; i < 3; i++) sprite('heart', e.x - 26 + i * 26, e.y - 200 * e.s, { s: 0.3, alpha: i < e.trust ? 1 : 0.25 });
 }
 function scentBubble(x, y, emoji, col) { ball(x, y, 22, 22, 'rgba(255,248,234,.92)', 0); ctx.lineWidth = 5; ctx.strokeStyle = col; ctx.stroke(); label(x, y + 2, emoji, 22); }
@@ -430,7 +438,7 @@ function render() {
   const L = propList(cam, vw), vis = x => x > cam - 250 && x < cam + vw + 250, add = (y, fn) => L.push({ y, fn });
   CUSTOMERS.forEach(c => { if (c.vis && vis(c.x)) add(c.y, () => { stroke([[c.x - c.face * 26, c.y - 62], [c.x - c.face * 32, c.y - 128]], LINE, 12); stroke([[c.x - c.face * 26, c.y - 62], [c.x - c.face * 32, c.y - 128]], '#8a5a3a', 6); box(c.x - 30, c.y - 66, 60, 10, '#8a5a3a', 3, 3); stroke([[c.x - 22, c.y - 56], [c.x - 22, c.y]], LINE, 5); stroke([[c.x + 22, c.y - 56], [c.x + 22, c.y]], LINE, 5); person(c.x, c.y, c.look, G.clock + c.x, 'sit', c.face); }); });
   PEDS.concat(CHEFS, [VENDOR]).forEach(h => { if (h.vis && vis(h.x)) add(h.y, () => { person(h.x, h.y, h.look, G.clock + h.x, h.pose, h.face, h.speed); if (h.bag) trashBag(h.x + h.face * 48, h.y - 34, false); }); });
-  add(SAM.y, () => { shadow(SAM.x, SAM.y, 60); sprite('sam', SAM.x, SAM.y, { s: 1.25, flip: P.x < SAM.x - 40, sy: 1 + Math.sin(G.clock * 2) * 0.01 }); });
+  add(SAM.y, () => { shadow(SAM.x, SAM.y, 60); cast.sam(); });
   BAGS.forEach(b => { if (vis(b.x)) add(b.y, () => trashBag(b.x, b.y, b.used)); });
   FOODS_ON.forEach(f => { if (vis(f.x)) add(f.y + 1, () => { const g = groundAt(f.x, f.y, f.z + 4); shadow(f.x, f.y - g, 22); foodArt(f.def.shape, f.x, f.y - f.z, 1, f.key); }); });
   FRIENDS.forEach(e => { if (vis(e.x)) add(e.y, () => drawStray(e)); });
@@ -476,4 +484,4 @@ function updatePrompt() {
   setPrompt(h);
 }
 function loop(now) { requestAnimationFrame(loop); const dt = Math.min(0.05, (now - LASTT) / 1000); LASTT = now; if (dt <= 0) return; step(dt); render(); }
-loadSprites().then(init);
+Promise.all([loadSprites(), cast.load()]).then(() => { cast.prepare(); init(); });
