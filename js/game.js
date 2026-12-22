@@ -243,15 +243,31 @@ function eatFood(def, fromCarry) {
   else { Sfx.eat(); if (!F.ate) { F.ate = true; achieve('firstmeal'); toast('🍖 Yum!', def.name + ' (+' + def.hunger + ')', 'good'); } }
   if (def.q === 2 && !full) { addXP('nose', 1); } F.ate = true; if (def.hp && G.hp <= 0) die('Poisoned.'); G.score += def.q === 2 ? 4 : 0;
 }
-function doEatCarry() { if (!G.carry || P.action || G.sleeping) return; const c = G.carry; dropCarry(false, true); startAction({ label: 'Eating ' + c.def.name, dur: 1.4, pose: 'stand', eat: true, onDone: () => eatFood(c.def) }); Sfx.eat(); }
+function doEatCarry() { if (!G.carry || P.action || G.sleeping) return; const c = G.carry; if (c.def.toy) { think('That\'s for playing, not eating!', 2); return; } dropCarry(false, true); startAction({ label: 'Eating ' + c.def.name, dur: 1.4, pose: 'stand', eat: true, onDone: () => eatFood(c.def) }); Sfx.eat(); }
 function dropCarry(silent, consumed) {
   if (!G.carry) return; const c = G.carry; P.dog.head.remove(c.mesh); G.carry = null; if (!silent && !consumed) spawnFood(c.key, P.pos.x + Math.sin(P.yaw) * 0.6, P.pos.z + Math.cos(P.yaw) * 0.6, 0, false);
 }
 function pickUp(f) {
   if (G.carry) { think('My mouth is full.', 2); return; } removeFood(f); const m = makeFoodMesh(f.def); m.scale.setScalar(0.6); m.position.set(0, -0.08, 0.2); m.rotation.set(0.4, 0, 0); P.dog.head.add(m); G.carry = { def: f.def, key: f.key, mesh: m }; Sfx.pickup();
 }
+/* ---- toys: play, fetch, throw ---- */
+function playToy(f) {
+  removeFood(f); startAction({ label: 'Playing!', dur: 2.2, pose: 'stand', eat: false, onTick: dt => { G.energy = Math.max(0, G.energy - dt * 2); }, onDone: () => { spawnFood(f.key, P.pos.x + Math.sin(P.yaw) * 1.1, P.pos.z + Math.cos(P.yaw) * 1.1, 0, true); G.hp = Math.min(100, G.hp + 2); addXP('charm', 1); G.score += 3; Sfx.good(); if (!F.played) { F.played = true; toast('🎾 Play is good for puppies', 'It builds charm — and friends love a game of fetch.', 'good'); } } });
+}
+function throwToy(c) {
+  dropCarry(true); const f = spawnFood(c.key, P.pos.x + Math.sin(P.yaw) * 0.6, P.pos.z + Math.cos(P.yaw) * 0.6, 0.5, true); f.vy = 4.2; f.vx = Math.sin(P.yaw) * 4.2; f.vz = Math.cos(P.yaw) * 4.2; Sfx.pickup(); return f;
+}
+function playWith(who, name, c) { const f = throwToy(c); G.score += 6; addXP("charm", 1.5); Sfx.good(); return f; }
 function doGive() {
   if (G.sleeping || P.action || G.talking) return;
+  if (G.carry && G.carry.def.toy) {
+    const c = G.carry; let tgt = null, td = 4;
+    FRIENDS.forEach(f => { const d = Math.hypot(f.pos.x - P.pos.x, f.pos.z - P.pos.z); if (d < td && f.id !== 'gus' && f.id !== 'brutus') { td = d; tgt = f; } });
+    const sd = Math.hypot(SAM.pos.x - P.pos.x, SAM.pos.z - P.pos.z);
+    if (tgt) { playWith('friend', tgt.name, c); tgt.trust = Math.min(3, tgt.trust + 1); tgt.met = true; say(tgt, pick(['Fetch! Fetch!', 'Wheee!', 'Throw it again!', 'Best game ever!']), 2.2); toast('🎾 You played with ' + tgt.name, 'Trust ' + tgt.trust + '/3', 'good'); learn('pack'); checkFriend(tgt); return; }
+    if (sd < 3) { playWith('sam', 'Sam', c); say(SAM, pick(['Ha! Go get it, kid.', 'Good arm on me, huh?', 'Fetch, little buddy!']), 2.6); if (!F.playedSam) { F.playedSam = true; G.samTrust = Math.min(5, G.samTrust + 1); toast('💛 Sam laughs — he likes you', 'Trust ' + G.samTrust, 'good'); learn('kind'); } return; }
+    throwToy(c); think('Fetch it! 🎾', 1.6); return;
+  }
   if (!G.carry) { // pick up nearest food
     let best = null, bd = 1.5; FOODS_ON.forEach(f => { const d = Math.hypot(f.pos.x - P.pos.x, f.pos.z - P.pos.z); if (d < bd && Math.abs(f.pos.y - P.pos.y) < 1) { bd = d; best = f; } }); if (best) pickUp(best); return;
   }
@@ -276,7 +292,7 @@ function findTargets() {
     if (P.pos.y > 0.85 && Math.abs(pp.x - dm.x) < 0.7 && Math.abs(pp.z - dm.z) < 1.1) { add(0.5, 3, dm.stock ? 'Dive into the dumpster!' : 'Dumpster (empty)', dm.stock ? 'Best leftovers are in here' : '', () => { if (dm.stock) startAction({ label: 'Rummaging…', dur: 2.6, pose: 'stand', dig: true, cancelOnMove: true, onDone: () => digDumpster(dm, true) }); else think('Picked clean.', 2); }); }
     else if (dFront < 1.6 && P.pos.y < 0.6) add(dFront, 0.1, dm.stock ? 'Dig at the bottom of the dumpster' : 'Dumpster (empty)', dm.stock ? 'Higher ground has better stuff — jump up!' : '', () => { if (dm.stock) startAction({ label: 'Digging…', dur: 2.4, pose: 'stand', dig: true, onDone: () => digDumpster(dm, false) }); else think('Nothing left. Wait for the bags to come out.', 3); });
   });
-  FOODS_ON.forEach(f => { const d = near(f.pos.x, f.pos.z, 1.3); if (d >= 0 && Math.abs(f.pos.y - P.pos.y) < 1.2 && f.vy === 0) { const known = inS && d < noseQ(); add(d, 1, 'Eat ' + (known || d < 0.8 ? f.def.name : 'the scraps'), (known ? qText(f.def.q) + ' · ' : 'Hold Q to check · ') + '<kbd>G</kbd> carry it', () => { removeFood(f); startAction({ label: 'Eating ' + f.def.name, dur: 1.5, pose: 'stand', eat: true, onDone: () => eatFood(f.def) }); Sfx.eat(); }); } });
+  FOODS_ON.forEach(f => { const d = near(f.pos.x, f.pos.z, 1.3); if (d >= 0 && Math.abs(f.pos.y - P.pos.y) < 1.2 && f.vy === 0 && f.def.toy) { add(d, 1, 'Play with the ' + f.def.name.toLowerCase(), 'Pounce! · <kbd>G</kbd> carry it and play fetch', () => playToy(f)); return; } if (d >= 0 && Math.abs(f.pos.y - P.pos.y) < 1.2 && f.vy === 0) { const known = inS && d < noseQ(); add(d, 1, 'Eat ' + (known || d < 0.8 ? f.def.name : 'the scraps'), (known ? qText(f.def.q) + ' · ' : 'Hold Q to check · ') + '<kbd>G</kbd> carry it', () => { removeFood(f); startAction({ label: 'Eating ' + f.def.name, dur: 1.5, pose: 'stand', eat: true, onDone: () => eatFood(f.def) }); Sfx.eat(); }); } });
   WORLD.taps.forEach(t => { const d = near(t.x, t.z, 1.4); if (d >= 0) add(d, 1.5, 'Drink clean water', 'Safe and fresh', () => startAction({ label: 'Drinking…', dur: 2.4, drink: true, onTick: dt => { G.thirst = Math.min(100, G.thirst + dt * 16); }, onDone: () => { F.drank = true; learn('water'); G.sick = Math.max(0, G.sick - 10); Sfx.drink(); addXP('nose', 0.5); } })); });
   WORLD.puddles.forEach(p => { const d = near(p.x, p.z, p.r + 0.5); if (d >= 0 && p.mesh.scale.x > 0.45) add(d, -0.4, 'Drink from the puddle', 'Risky — could make you sick', () => startAction({ label: 'Lapping…', dur: 2.0, drink: true, onTick: dt => { G.thirst = Math.min(100, G.thirst + dt * 14); }, onDone: () => { F.drank = true; learn('water'); Sfx.drink(); if (Math.random() < 0.3 - G.skills.nose.lv * 0.03) { G.sick += 30; toast('🤢 Tasted funny…', 'Puddles can make you sick.', 'bad'); } } })); });
   const dd = near(WORLD.den.x, WORLD.den.z, 1.7); if (dd >= 0 && inHide(pp.x, pp.z)) add(dd, 2, 'Sleep in the den', G.t > 6 && G.t < 18 ? 'A nap in daylight is fine too' : 'Warm, hidden, and safe', () => { if (G.energy > 96 && G.t > 6 && G.t < 20) think('I\'m not tired yet.', 2); else startSleep(); });
@@ -474,8 +490,8 @@ function updateEvents(dt) {
   // weather windows
   const t = G.t; let want = 0; G.weather.windows.forEach(w => { if ((t >= w[0] && t < w[1]) || (w[1] > 24 && t < w[1] - 24)) want = 0.9; }); G.weather.target = want;
   // old food spoil cleanup
-  FOODS_ON.forEach(f => { f.age += dt; if (f.vy !== 0 || f.y0 !== undefined) { if (f.vy !== 0 || f.pos.y > 0.01 && f.pos.y > (f.landY || 0)) { f.vy -= 9 * dt; f.pos.y += f.vy * dt; f.pos.x += f.vx * dt; f.pos.z += f.vz * dt; const gy = groundAt(f.pos.x, f.pos.z, f.pos.y + 0.2, 0.1); collide(f.pos, 0.1, 0.0); if (f.pos.y <= gy) { f.pos.y = gy; f.vy = 0; f.vx = f.vz = 0; f.landY = gy; } } } if (f.age > 300) removeFood(f); });
-  BAGS.forEach((b, i) => { }); while (FOODS_ON.length > 40) removeFood(FOODS_ON[0]);
+  FOODS_ON.forEach(f => { f.age += dt; if (f.vy !== 0 || f.y0 !== undefined) { if (f.vy !== 0 || f.pos.y > 0.01 && f.pos.y > (f.landY || 0)) { f.vy -= 9 * dt; f.pos.y += f.vy * dt; f.pos.x += f.vx * dt; f.pos.z += f.vz * dt; const gy = groundAt(f.pos.x, f.pos.z, f.pos.y + 0.2, 0.1); collide(f.pos, 0.1, 0.0); if (f.pos.y <= gy) { f.pos.y = gy; f.vy = 0; f.vx = f.vz = 0; f.landY = gy; } } } if (f.age > 300 && !f.def.toy) removeFood(f); });
+  BAGS.forEach((b, i) => { }); while (FOODS_ON.length > 40) { const o = FOODS_ON.find(q => !q.def.toy); if (!o) break; removeFood(o); }
   // clean up old bags (limit)
   while (BAGS.length > 30) { const b = BAGS.find(q => q.used) || BAGS[0]; scene.remove(b.mesh); BAGS.splice(BAGS.indexOf(b), 1); }
   if (G.day >= 3 && G.t >= 6 && !G.ended) checkEnding();

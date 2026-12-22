@@ -381,7 +381,7 @@ function buildWorld(scene, renderer) {
   /* ---- Old Sam's corner: bowls and toys (CC0, tools/gen_props.py) ---- */
   const prop = (n, o, x, z, ry) => { const m = inst(n, Object.assign({ plain: true }, o)); if (m) { m.position.set(x, 0, z); m.rotation.y = ry || 0; scene.add(m); } return m; };
   if (ASSETS.wbowl) { prop('wbowl', { w: 0.28 }, 11.0, 19.7); WORLD.taps.push({ x: 11.0, z: 19.7 }); }
-  prop('bowl', { w: 0.28 }, 11.1, 20.35, 0.4); prop('ball', { w: 0.1 }, 11.6, 18.3); prop('stick', { l: 0.5 }, 15.4, 19.7, 0.5);
+  prop('bowl', { w: 0.28 }, 11.1, 20.35, 0.4); spawnFood('ball', 11.6, 18.3); spawnFood('stick', 15.4, 19.7); spawnFood('ball', -3.0, -13.2); spawnFood('stick', -6.0, -15.8);
   [[-14, 53.3], [9.5, 53.3], [-26, 53.3]].forEach(p => { const h = inst('hydrant', { h: 0.85, grime: 0.8 }); if (h) { h.position.set(p[0], 0, p[1]); scene.add(h); addCol(p[0] - 0.25, p[0] + 0.25, p[1] - 0.25, p[1] + 0.25, 0.8, false); } });
   [[14, 53.2, 0], [-18, 53.2, 0.2]].forEach(p => { const b = inst('npbox', { h: 1.05, grime: 0.9, rotY: p[2] }); if (b) { b.position.set(p[0], 0, p[1]); scene.add(b); addCol(p[0] - 0.35, p[0] + 0.35, p[1] - 0.28, p[1] + 0.28, 1.05, false); } });
   // street lamps

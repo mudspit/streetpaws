@@ -19,7 +19,9 @@ const FOODS = {
   onion: { name: 'Onion rings', icon: '🧅', hunger: 6, q: 0, hp: -9, sick: 38, shape: 'onion', lesson: 'choc' },
   grape: { name: 'Grapes', icon: '🍇', hunger: 4, q: 0, hp: -12, sick: 30, shape: 'grape', lesson: 'choc' },
   bonec: { name: 'Cooked bone', icon: '🦴', hunger: 12, q: 0, hp: -10, shape: 'bone', lesson: 'bone' },
-  wrap: { name: 'Candy wrapper', icon: '🍬', hunger: 0, q: 1, hp: -2, shape: 'wrap' }
+  wrap: { name: 'Candy wrapper', icon: '🍬', hunger: 0, q: 1, hp: -2, shape: 'wrap' },
+  ball: { name: 'Tennis ball', icon: '🎾', hunger: 0, q: 2, shape: 'ball', toy: true },
+  stick: { name: 'Good stick', icon: '🪵', hunger: 0, q: 2, shape: 'stick', toy: true }
 };
 function rollLoot(tier) {
   const good = ['crust', 'burger', 'noodles', 'wing', 'bread', 'fries', 'fish', 'sausage'], meh = ['stale', 'wrap'], bad = ['mold', 'choc', 'onion', 'grape', 'bonec'];
