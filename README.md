@@ -1,7 +1,34 @@
-# Street Paws (Stray)
+# 🐾 Street Paws — A Puppy's Survival Tale
 
-A browser 3D survival game: you are a stray puppy living in a restaurant alley. Built with Three.js r128 (loaded from CDN), no build step.
+A 2D cartoon side-scrolling survival game. You are a stray puppy living behind a row of restaurants: dig through the trash, sniff out safe food, beg at café tables, dodge Animal Control and traffic, make friends with other strays and stay warm through the night.
 
-Controls: WASD move · mouse look · Shift run · Space jump · E interact · hold Q sniff · F bark · C sneak · X eat · G drop/share · Tab journal · M mute · P pause.
+Plain static site (HTML, CSS, JavaScript and canvas). No build step: open it through any web server.
 
-Run locally: `python3 -m http.server` and open http://localhost:8000
+```bash
+python3 -m http.server 8000
+```
+
+## Controls
+| Key | Action |
+| --- | --- |
+| A / D (or arrows) | walk left / right |
+| W / S | step back / forward |
+| Shift · Space | run · jump |
+| E | interact |
+| Hold Q | sniff |
+| F · C | bark · sneak or rest |
+| G · X | carry, share, fetch · eat what you carry |
+| Tab · P · M | journal · pause · mute |
+
+Touch controls appear on phones and tablets.
+
+## Layout
+- `img/` character and item sprites
+- `js/art.js` cartoon drawing helpers, people, props
+- `js/world.js` the street and scenery
+- `js/entities.js` strays, humans, Animal Control, rats, cars, food
+- `js/game.js` player, survival rules, interactions, main loop
+- `js/ui.js` HUD, journal, dialogue
+- `js/util.js` maths helpers and synthesized sound
+
+The earlier 3D version is kept on the [`3d` branch](https://github.com/mudspit/streetpaws/tree/3d).

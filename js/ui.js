@@ -50,13 +50,11 @@ function say(target, text, dur = 3.2, cls = '') {
   const old = UI.bubbles.find(b => b.target === target); if (old) { old.el.remove(); UI.bubbles.splice(UI.bubbles.indexOf(old), 1); }
   UI.bubbles.push({ el, target, t: 0, dur });
 }
-const _pv = new THREE.Vector3();
-function worldToScreen(v) { _pv.copy(v).project(camera); return { x: (_pv.x * 0.5 + 0.5) * innerWidth, y: (-_pv.y * 0.5 + 0.5) * innerHeight, z: _pv.z }; }
 function updateBubbles(dt) {
   for (let i = UI.bubbles.length - 1; i >= 0; i--) {
     const b = UI.bubbles[i]; b.t += dt; const p = b.target.bubblePos ? b.target.bubblePos() : b.target.pos || b.target;
     const s = worldToScreen(p);
-    if (b.t > b.dur || s.z > 1) { b.el.remove(); UI.bubbles.splice(i, 1); continue; }
+    if (b.t > b.dur) { b.el.remove(); UI.bubbles.splice(i, 1); continue; }
     b.el.style.left = s.x + 'px'; b.el.style.top = s.y + 'px'; b.el.style.opacity = b.t > b.dur - 0.4 ? 0.01 : 1;
   }
   if (UI.thoughtT > 0) { UI.thoughtT -= dt; if (UI.thoughtT <= 0) $('thought').style.opacity = 0; }
@@ -90,8 +88,7 @@ function updateHUD() {
   const phase = h < 5 ? '🌙 Night' : h < 7 ? '🌅 Dawn' : h < 17.5 ? '☀️ Day' : h < 19.5 ? '🌆 Dusk' : '🌙 Night';
   const temp = Math.round(lerp(7, 19, clamp(Math.sin((h - 9) / 24 * TAU) * 0.5 + 0.5, 0, 1)) - G.weather.rain * 4);
   $('wxTxt').textContent = `${G.weather.rain > 0.3 ? '🌧️ Rain' : phase} · ${temp}°C`;
-  $('rainfx').style.opacity = G.weather.rain * 0.8;
-  const cur = currentObjective(); const ot = cur ? cur.t : 'Free roam', od = cur ? cur.d : 'Survive, explore, and find your family.';
+    const cur = currentObjective(); const ot = cur ? cur.t : 'Free roam', od = cur ? cur.d : 'Survive, explore, and find your family.';
   if ($('objTitle').textContent !== ot) { $('objTitle').textContent = ot; $('objDesc').textContent = od; }
   const mi = $('mouthItem'); if (G.carry) { mi.classList.remove('hidden'); mi.innerHTML = `In your mouth: ${G.carry.def.icon || '🍖'} <b>${G.carry.def.name}</b> <small>[X] eat · [G] drop/share</small>`; } else mi.classList.add('hidden');
 }
@@ -113,28 +110,21 @@ function renderJournal() {
   $('achList').innerHTML = ACHS.map(a => `<div class="pk"><span>${G.ach[a.id] ? a.e : '🔒'} ${G.ach[a.id] ? a.t : '???'}</span></div>`).join('');
 }
 
-/* ============ minimap ============ */
-const MM = { w: 200, h: 260, sx: 4.35, sz: 4.33 };
+/* ============ street map strip ============ */
 function drawMinimap() {
-  const c = $('minimap'), g = c.getContext('2d'), px = P.pos.x, pz = P.pos.z;
-  const X = x => MM.w / 2 + (x - px) * MM.sx, Z = z => MM.h / 2 - (z - pz) * MM.sz;
-  g.clearRect(0, 0, MM.w, MM.h); g.fillStyle = 'rgba(30,34,44,0.9)'; g.fillRect(0, 0, MM.w, MM.h);
-  g.fillStyle = '#3b3f4a'; g.fillRect(X(-AW), Z(ZM), 11 * MM.sx, (ZM - ZE) * MM.sz);
-  g.fillStyle = '#2f3340'; g.fillRect(X(-40), Z(64), 80 * MM.sx, 10 * MM.sz); g.fillStyle = '#4a4e5a'; g.fillRect(X(-40), Z(54), 80 * MM.sx, 12 * MM.sz); g.fillStyle = '#262a34'; g.fillRect(X(-40), Z(64), 80 * MM.sx, 10 * MM.sz);
-  g.fillStyle = '#4a4e5a'; g.fillRect(X(-40), Z(72), 80 * MM.sx, 8 * MM.sz); g.fillStyle = '#2c2f3a'; g.fillRect(X(-40), Z(54), 80 * MM.sx, 10 * MM.sz);
-  g.fillStyle = '#3b3f4a'; [[AW, 24, 12, 24], [AW, 24, -18, -6]].forEach(r => g.fillRect(X(r[0]), Z(r[3]), (r[1] - r[0]) * MM.sx, (r[3] - r[2]) * MM.sz));
-  g.fillStyle = '#1a1c24'; WORLD.colliders.forEach(c2 => { if (c2.top > 5) g.fillRect(X(c2.x0), Z(c2.z1), (c2.x1 - c2.x0) * MM.sx, (c2.z1 - c2.z0) * MM.sz); });
-  g.fillStyle = '#55596a'; WORLD.colliders.forEach(c2 => { if (c2.top <= 5 && c2.top > 0.5 && (c2.x1 - c2.x0) < 4) g.fillRect(X(c2.x0), Z(c2.z1), Math.max(1.5, (c2.x1 - c2.x0) * MM.sx), Math.max(1.5, (c2.z1 - c2.z0) * MM.sz)); });
+  const c = $('minimap'), g = c.getContext('2d'), W = c.width, H = c.height, X = x => 8 + x / WORLD.w * (W - 16);
+  g.clearRect(0, 0, W, H);
+  g.fillStyle = '#c96f55'; WORLD.shops.forEach(sh => g.fillRect(X(sh.x0), 8, X(sh.x1) - X(sh.x0), 14));
+  g.fillStyle = '#6b6478'; g.fillRect(4, 22, W - 8, 9); g.fillStyle = '#2b2130'; g.fillRect(X(WORLD.road.x0), 6, X(WORLD.road.x1) - X(WORLD.road.x0), 28);
   g.font = '12px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  const ico = (x, z, s, col) => { const sx = X(x), sz = Z(z); if (sx < 4 || sx > MM.w - 4 || sz < 4 || sz > MM.h - 4) return; if (col) { g.fillStyle = col; g.beginPath(); g.arc(sx, sz, 4, 0, TAU); g.fill(); } else g.fillText(s, sx, sz); };
-  ico(WORLD.den.x, WORLD.den.z, '🏠'); WORLD.taps.forEach(t => ico(t.x, t.z, '💧')); ico(WORLD.barrel.x, WORLD.barrel.z, '🔥'); ico(WORLD.warmSpot.x, WORLD.warmSpot.z, '♨️');
-  WORLD.doors.forEach(d => ico(d.x - 1.2, d.z, '🍽️')); WORLD.tables.slice(0, 6).forEach(t => ico(t.x, t.z, '', '#d9b36a'));
-  if (G.flags.metBiscuit || true) FRIENDS.forEach(f => { if (f.id === 'brutus') { if (f.seen > 0) ico(f.pos.x, f.pos.z, '', '#ff5a5a'); return; } if (f.met) ico(f.pos.x, f.pos.z, '', f.friend ? '#6ae0ff' : '#aab4c0'); });
-  if (CATCHER.active && (CATCHER.seen > 0 || G.sniffing)) ico(CATCHER.pos.x, CATCHER.pos.z, '', '#ff3030');
-  g.save(); g.translate(MM.w / 2, MM.h / 2); g.rotate(-P.yaw + PI); g.fillStyle = '#ffd98a'; g.beginPath(); g.moveTo(0, -8); g.lineTo(6, 6); g.lineTo(0, 3); g.lineTo(-6, 6); g.closePath(); g.fill(); g.restore();
-  g.strokeStyle = 'rgba(255,255,255,0.2)'; g.strokeRect(0.5, 0.5, MM.w - 1, MM.h - 1);
+  g.fillText('🏠', X(WORLD.den.x), 15); g.fillText('🔥', X(WORLD.barrel.x), 15); g.fillText('🦴', X(WORLD.bonePile.x), 15);
+  WORLD.taps.forEach(t => g.fillText('💧', X(t.x), 37));
+  const dot = (x, col, r = 4) => { g.fillStyle = col; g.beginPath(); g.arc(X(x), 27, r, 0, TAU); g.fill(); };
+  FRIENDS.forEach(f => { if (f.id === 'brutus') { if (f.seen > 0) dot(f.x, '#ff5a5a'); return; } if (f.met) dot(f.x, f.friend ? '#3ab6e8' : '#aab4c0'); });
+  if (CATCHER.active && CATCHER.visible) dot(CATCHER.x, '#ff3030', 5);
+  dot(P.x, '#ffb52e', 6); g.strokeStyle = '#2b2130'; g.lineWidth = 2; g.stroke();
 }
 
 /* ============ journal / overlays ============ */
-function openJournal() { renderJournal(); $('journal').classList.remove('hidden'); G.paused = true; if (document.pointerLockElement) document.exitPointerLock(); }
+function openJournal() { renderJournal(); $('journal').classList.remove('hidden'); G.paused = true; }
 function closeJournal() { $('journal').classList.add('hidden'); G.paused = false; }

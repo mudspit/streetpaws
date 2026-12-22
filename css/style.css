@@ -79,3 +79,33 @@ button:active { transform: translateY(2px); box-shadow: 0 2px 0 #b0883a; } butto
 #tbtns { position: absolute; right: 12px; bottom: 12px; display: grid; grid-template-columns: repeat(4, 54px); gap: 8px; pointer-events: auto; }
 #tbtns button { width: 54px; height: 54px; padding: 0; font-size: 20px; border-radius: 50%; background: rgba(255, 255, 255, .2); color: #fff; box-shadow: none; margin: 0; touch-action: none; }
 @media (max-width: 760px) { #rightcol { width: 130px; } #minimap { width: 120px; height: 156px; } #objective { display: none; } #skills { display: none; } #stats { width: 170px; bottom: 6px; } #clock { transform: scale(.85); transform-origin: top left; } #keyhelp { display: none; } #dialogue { bottom: 30%; } #prompt { bottom: 40%; } }
+
+/* ---- 2D cartoon theme ---- */
+html, body { background: #2b2140; }
+.panel, #prompt, #dialogue, .toast { background: #fff8ea; color: #2b2130; border: 3px solid #2b2130; box-shadow: 0 4px 0 rgba(43, 33, 48, .35); backdrop-filter: none; }
+.toast.lesson { background: #ffe9ad; border-color: #2b2130; } .toast.bad { background: #ffd5d0; border-color: #2b2130; } .toast.good { background: #d9f3cd; border-color: #2b2130; }
+#stats { width: 300px; flex-direction: row; flex-wrap: wrap; align-items: center; }
+#who { width: 74px; height: 74px; border-radius: 50%; border: 3px solid #2b2130; background: #8fd0f0; overflow: hidden; }
+#who img { width: 118px; margin: 2px 0 0 -34px; }
+#bars { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.stat img.ic { width: 22px; height: 18px; object-fit: contain; }
+.bar { background: #e7ddc9; border: 2px solid #2b2130; height: 13px; }
+#statusRow { width: 100%; } .tag { background: #e7ddc9; } .tag.bad { background: #ff9a90; } .tag.good { background: #a9e29a; }
+#rightcol { width: 300px; } #minimap { width: 300px; height: 44px; }
+#objTitle, .sk i, #dlgName { color: #c0562b; } .sk i { background: #f2a83b; }
+#thought { color: #fff; text-shadow: 0 0 6px #2b2130, 0 2px 0 #2b2130; }
+.bubble { border: 3px solid #2b2130; font-weight: 500; }
+.overlay { background: rgba(43, 33, 64, .72); }
+.card { background: #fdf6e8; color: #2b2130; border: 4px solid #2b2130; }
+.card h1 { font-size: 54px; letter-spacing: 3px; color: #e5483f; text-shadow: 0 4px 0 #2b2130; }
+.card h2 { color: #2b2130; } .card h3, .lesson-item b { color: #c0562b; } .lesson-item { background: #f1e7d2; } .lesson-item.got { background: #ffe9ad; }
+.card button.ghost { background: #e7ddc9; color: #2b2130; }
+.hero { width: 150px; }
+#hud #toasts { top: 150px; }
+@media (max-width: 900px) { #stats { width: 230px; } #who { display: none; } #rightcol, #minimap { width: 190px; } #minimap { height: 30px; } #objective { display: none; } }
+/* keep the street clear: stats sit top-left, skills live in the journal */
+#hud #stats { top: 86px; bottom: auto; }
+#hud #skills { display: none; }
+#hud #thought { top: 96px; bottom: auto; }
+#hud #toasts { top: 150px; }
+@media (max-width: 900px) { #hud #thought { top: 232px; } #hud #toasts { top: 270px; } }
