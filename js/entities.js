@@ -122,18 +122,16 @@ function human(o, x, y, extra) {
 const CUSTOMER_LINES = ['Mmm, this is delicious!', 'More juice?', 'Could you pass the salt?', 'What a lovely evening.', 'Did you see the game?', 'Check please!', 'Is that a puppy?', 'Looks like rain…'];
 function spawnHumans() {
   const chefLook = [
-    { shirt: '#f2f2f2', apron: '#e0e0e0', hat: 'chef', skin: '#e2b48c', pants: '#3a3a44' },
-    { shirt: '#e8c040', apron: '#b82a2a', hat: 'cap', skin: '#c48a5c', pants: '#2a3a5a' },
-    { shirt: '#f0f0f0', apron: '#8a1a1a', hat: 'chef', skin: '#f0c8a0', pants: '#333344', angry: true },
-    { shirt: '#ffffff', apron: '#eeeeee', hat: 'chef', skin: '#e0ac84', pants: '#404048' }
+    { shirt: '#f4f4f0', top: 'jacket', apron: '#3b4f8f', hat: 'chef', skin: '#e9b48c', hair: '#2a2430', pants: '#46424e', glasses: true },
+    { shirt: '#e8b83c', top: 'tee', apron: '#2f8f6a', hat: 'cap', hatColor: '#c4453d', skin: '#c98e62', hair: '#2a2430', pants: '#3c4866', mustache: true },
+    { shirt: '#f4f4f0', top: 'jacket', apron: '#9a2a2a', hat: 'chef', skin: '#f6cfa8', hair: '#8a5a30', pants: '#46424e', angry: true, beard: '#8a5a30' },
+    { shirt: '#ffffff', top: 'jacket', apron: '#e5483f', hat: 'chef', skin: '#e9b48c', hair: '#4a2e1c', pants: '#46424e', mustache: true, style: 'curly' }
   ], moods = ['strict', 'kind', 'grumpy', 'jolly'];
-  WORLD.shops.slice(0, 4).forEach((s, i) => CHEFS.push(human(chefLook[i], s.door, BACK + 10, { type: 'chef', mood: moods[i], rest: i, state: 'inside', path: [], pi: 0, timer: rnd(30, 90), vis: false })));
-  const skins = ['#f0c8a0', '#d9a47c', '#b07a52', '#8a5a3a', '#e8b890'], shirts = ['#3f6fb5', '#b54a4a', '#4a9a6a', '#c8a040', '#7a4ab5', '#4a4a62', '#e08ab0'], pants = ['#2f3448', '#5a4634', '#34323e', '#3a4a5a'], hairs = ['#3a2418', '#7a5430', '#1a1a1a', '#c49a40', '#cccccc'];
-  const look = () => ({ skin: pick(skins), shirt: pick(shirts), pants: pick(pants), hair: pick(hairs), long: Math.random() < 0.4, scale: 0.98 });
-  WORLD.tables.forEach((t, i) => [-1, 1].forEach(side => CUSTOMERS.push(human(look(), t.x + side * 84, t.y - 8, { type: 'customer', face: -side, table: i, mood: pick(['kind', 'kind', 'neutral', 'neutral', 'meanie']), pose: 'sit', vis: false, head: 215, lineT: rnd(3, 10), eatT: rnd(2, 6) }))));
-  VENDOR = human({ shirt: '#d8c040', apron: '#eeeeee', hat: 'cap', hatColor: '#3f6fb5', skin: '#c48a5c', pants: '#2a3048' }, WORLD.cart.x + 96, 545, { type: 'vendor', mood: 'kind', face: -1, vis: false });
+  WORLD.shops.slice(0, 4).forEach((s, i) => CHEFS.push(human(chefLook[i], s.door, BACK + 10, { type: 'chef', head: 270, mood: moods[i], rest: i, state: 'inside', path: [], pi: 0, timer: rnd(30, 90), vis: false })));
+  WORLD.tables.forEach((t, i) => [-1, 1].forEach(side => CUSTOMERS.push(human(randomLook(), t.x + side * 84, t.y - 8, { type: 'customer', face: -side, table: i, mood: pick(['kind', 'kind', 'neutral', 'neutral', 'meanie']), pose: 'sit', vis: false, head: 215, lineT: rnd(3, 10), eatT: rnd(2, 6) }))));
+  VENDOR = human({ shirt: '#e0c244', top: 'tee', apron: '#f4efe4', hat: 'cap', hatColor: '#3f6fb5', skin: '#c98e62', hair: '#2a2430', pants: '#3c4866', mustache: true }, WORLD.cart.x + 96, 545, { type: 'vendor', mood: 'kind', face: -1, vis: false });
   SAM = human({}, 3540, 560, { type: 'sam', mood: 'kind', head: 225 });
-  for (let i = 0; i < 3; i++) PEDS.push(human(look(), rnd(4450, 5550), i < 2 ? 660 : 510, { type: 'ped', mood: pick(['kind', 'neutral', 'neutral', 'meanie']), dir: i % 2 ? 1 : -1, spd: rnd(70, 110), wait: 0 }));
+  for (let i = 0; i < 3; i++) PEDS.push(human(randomLook(), rnd(4450, 5550), i < 2 ? 660 : 510, { type: 'ped', mood: pick(['kind', 'neutral', 'neutral', 'meanie']), dir: i % 2 ? 1 : -1, spd: rnd(70, 110), wait: 0 }));
 }
 function humanSay(h, lines, dur = 3, cls = '') { say(h, pick(lines), dur, cls); }
 function updateHumans(dt) {
@@ -148,9 +146,9 @@ function updateHumans(dt) {
   VENDOR.vis = t >= 10 && t < 23.5 && G.weather.rain < 0.8;
   PEDS.forEach(p => {
     p.vis = t >= 7 && t < 23.2; if (!p.vis) return; const pd = near(p);
-    if (p.wait > 0) { p.wait -= dt; p.speed = 0; } else { p.speed = p.spd; p.x += p.dir * p.speed * dt; if (p.x > 5580) p.dir = -1; if (p.x < 4420) p.dir = 1; p.face = p.dir; }
+    if (p.wait > 0) { p.wait -= dt; p.speed = 0; } else { p.look.wave = false; p.speed = p.spd; p.x += p.dir * p.speed * dt; if (p.x > 5580) p.dir = -1; if (p.x < 4420) p.dir = 1; p.face = p.dir; }
     p.cool -= dt;
-    if (pd < 220 && p.wait <= 0 && p.cool < 0 && Math.random() < dt * 0.6) { p.cool = 14; p.wait = 3; p.face = P.x > p.x ? 1 : -1; p.look.angry = p.mood === 'meanie'; humanSay(p, p.mood === 'meanie' ? ['Eww!', 'Get away, dirty dog!'] : ['Aww!', 'Hi there, buddy.', 'Where\'s your owner?'], 2.6, p.mood === 'meanie' ? 'angry' : ''); }
+    if (pd < 220 && p.wait <= 0 && p.cool < 0 && Math.random() < dt * 0.6) { p.cool = 14; p.wait = 3; p.face = P.x > p.x ? 1 : -1; p.look.angry = p.mood === 'meanie'; p.look.wave = p.mood === 'kind'; humanSay(p, p.mood === 'meanie' ? ['Eww!', 'Get away, dirty dog!'] : ['Aww!', 'Hi there, buddy.', 'Where\'s your owner?'], 2.6, p.mood === 'meanie' ? 'angry' : ''); }
   });
 }
 function chefStart(c, task) {
@@ -190,7 +188,7 @@ function begFrom(h) {
 }
 
 /* ---- animal control ---- */
-function spawnCatcher() { CATCHER = { look: { skin: '#c89a78', shirt: '#2a3a5a', pants: '#2a2e38', vest: '#e08a1a', hat: 'cap', hatColor: '#2a3a5a', angry: true, scale: 1.05 }, x: 0, y: 590, face: -1, speed: 0, active: false, visible: false, state: 'off', alert: 0, seen: 0, wait: 0, van: { x: -600, y: 520, state: 'off', face: -1 }, bubblePos() { return { x: this.x, y: this.y - 245 }; } }; }
+function spawnCatcher() { CATCHER = { look: { skin: '#e9b48c', shirt: '#3a4c78', top: 'tee', pants: '#383c4c', vest: '#f09a22', hat: 'cap', hatColor: '#2f3e66', hair: '#2a2430', mustache: true, angry: true, scale: 1.06 }, x: 0, y: 590, face: -1, speed: 0, active: false, visible: false, state: 'off', alert: 0, seen: 0, wait: 0, van: { x: -600, y: 520, state: 'off', face: -1 }, bubblePos() { return { x: this.x, y: this.y - 245 }; } }; }
 function catcherStart() {
   const c = CATCHER; if (c.active) return; const dir = P.x > WORLD.w / 2 ? 1 : -1;   // van arrives on one side of the pup
   c.dir = -dir; c.stop = clamp(P.x + dir * 1000, 260, WORLD.w - 260); c.far = clamp(P.x - dir * 700, 260, WORLD.w - 260);

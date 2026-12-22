@@ -30,36 +30,6 @@ function stroke(pts, col, w) { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.li
 function tube(pts, col, w) { stroke(pts, LINE, w + 8); stroke(pts, col, w); }
 function label(x, y, t, size, col = LINE, align = 'center') { ctx.font = `700 ${size}px Fredoka, system-ui, sans-serif`; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillStyle = col; ctx.fillText(t, x, y); }
 
-/* ---- people ---- o: skin shirt pants hat hatColor hair apron vest beard long ; pose: stand|walk|sit|carry */
-function person(x, y, o, t, pose, face = 1, speed = 0) {
-  ctx.save(); ctx.translate(x, y); const k = (o.scale || 1) * 0.92; ctx.scale(face * k, k);
-  const sit = pose === 'sit', sw = speed > 10 ? Math.sin(t * 9) * 22 : 0, hip = sit ? -62 : -82, bob = speed > 10 ? Math.abs(Math.sin(t * 9)) * 4 : Math.sin(t * 2) * 1.5;
-  if (!sit) shadow(0, 0, 46);
-  const skin = o.skin || '#e9b48c';
-  if (sit) { tube([[-8, hip], [30, hip + 4], [34, -10]], o.pants, 24); ball(42, -7, 18, 9, '#4a3428'); }
-  else { tube([[-10, hip], [-10 + sw, -12]], o.pants, 24); tube([[12, hip], [12 - sw, -12]], o.pants, 24); ball(-4 + sw, -8, 19, 10, '#4a3428'); ball(18 - sw, -8, 19, 10, '#4a3428'); }
-  ctx.translate(0, -bob);
-  const sh = hip - 82;
-  if (pose !== 'carry') tube([[-20, sh + 16], [-36, sh + 52], [-28 + sw * 0.5, sh + 78]], o.shirt, 18);
-  ctx.beginPath(); ctx.moveTo(-32, hip + 6); ctx.quadraticCurveTo(-38, sh - 6, 0, sh - 4); ctx.quadraticCurveTo(38, sh - 6, 32, hip + 6); ctx.closePath(); ink(o.shirt);
-  if (o.apron) box(-20, sh + 34, 44, hip - sh - 18, o.apron, 8);
-  if (o.vest) { box(-24, sh + 6, 18, 70, o.vest, 6); box(8, sh + 6, 18, 70, o.vest, 6); }
-  const hand = pose === 'carry' ? [42, sh + 50] : pose === 'net' ? [52, sh + 36] : o.eat ? [20, sh - 8 + Math.sin(t * 6) * 6] : [30 - sw * 0.5, sh + 76];
-  tube([[20, sh + 16], [36, sh + 46], hand], o.shirt, 18); ball(hand[0], hand[1], 10, 10, skin);
-  const hy = sh - 34;
-  if (o.long) { ball(-6, hy + 6, 34, 40, o.hair || '#3a2418'); }
-  ball(0, hy, 30, 32, skin);
-  if (!o.hat) { ctx.beginPath(); ctx.arc(0, hy - 6, 30, PI * 1.02, PI * 1.98); ink(o.hair || '#3a2418'); }
-  ball(10, hy - 4, 3.5, 4.5, LINE, 0); ball(24, hy - 4, 3.5, 4.5, LINE, 0); ball(20, hy + 7, 6, 5, '#d98f6c', 3);
-  stroke(o.angry ? [[4, hy - 16], [15, hy - 10]] : [[5, hy - 14], [14, hy - 15]], LINE, 3); stroke(o.angry ? [[30, hy - 16], [20, hy - 10]] : [[21, hy - 15], [29, hy - 14]], LINE, 3);
-  if (o.beard) { ctx.beginPath(); ctx.moveTo(-6, hy + 10); ctx.quadraticCurveTo(12, hy + 48, 32, hy + 10); ctx.closePath(); ink('#eeeae2'); }
-  else stroke(o.angry ? [[10, hy + 20], [22, hy + 17]] : [[10, hy + 17], [17, hy + 21], [24, hy + 17]], LINE, 3);
-  if (o.hat === 'chef') { box(-22, hy - 48, 44, 24, '#fff', 4); ball(-14, hy - 52, 15, 15, '#fff'); ball(14, hy - 52, 15, 15, '#fff'); ball(0, hy - 58, 18, 16, '#fff'); box(-22, hy - 36, 44, 12, '#fff', 3); }
-  if (o.hat === 'cap') { ctx.beginPath(); ctx.arc(0, hy - 14, 29, PI, TAU); ctx.closePath(); ink(o.hatColor || '#c4453d'); box(16, hy - 19, 28, 9, o.hatColor || '#c4453d', 4); }
-  if (pose === 'net') { tube([[20, sh + 70], [96, sh - 4]], '#b9bec8', 6); ball(112, sh - 18, 24, 30, 'rgba(255,255,255,.25)', 4, 0.6); stroke([[96, sh - 30], [128, sh - 6]], '#dfe3ea', 2); stroke([[126, sh - 34], [100, sh - 2]], '#dfe3ea', 2); }
-  ctx.restore();
-}
-
 /* ---- critters ---- */
 function rat(x, y, face, t, moving) {
   ctx.save(); ctx.translate(x, y); ctx.scale(face, 1); shadow(0, 0, 24);

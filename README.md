@@ -26,6 +26,7 @@ Touch controls appear on phones and tablets.
 - `img/` character and item sprites
 - `js/art.js` cartoon drawing helpers, people, props
 - `js/rig.js` walk rig: splits each dog into legs, tail and body and animates them
+- `js/people.js` the humans: faces, hair, clothes and poses
 - `js/world.js` the street and scenery
 - `js/entities.js` strays, humans, Animal Control, rats, cars, food
 - `js/game.js` player, survival rules, interactions, main loop

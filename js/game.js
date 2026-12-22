@@ -428,7 +428,7 @@ function render() {
   ctx.save(); ctx.translate(-cam, 0);
   drawBackdrop(cam, vw); drawFlyer();
   const L = propList(cam, vw), vis = x => x > cam - 250 && x < cam + vw + 250, add = (y, fn) => L.push({ y, fn });
-  CUSTOMERS.forEach(c => { if (c.vis && vis(c.x)) add(c.y, () => { box(c.x - 30, c.y - 66, 60, 10, '#8a5a3a', 3, 3); stroke([[c.x - 22, c.y - 56], [c.x - 22, c.y]], LINE, 5); stroke([[c.x + 22, c.y - 56], [c.x + 22, c.y]], LINE, 5); person(c.x, c.y, c.look, G.clock + c.x, 'sit', c.face); }); });
+  CUSTOMERS.forEach(c => { if (c.vis && vis(c.x)) add(c.y, () => { stroke([[c.x - c.face * 26, c.y - 62], [c.x - c.face * 32, c.y - 128]], LINE, 12); stroke([[c.x - c.face * 26, c.y - 62], [c.x - c.face * 32, c.y - 128]], '#8a5a3a', 6); box(c.x - 30, c.y - 66, 60, 10, '#8a5a3a', 3, 3); stroke([[c.x - 22, c.y - 56], [c.x - 22, c.y]], LINE, 5); stroke([[c.x + 22, c.y - 56], [c.x + 22, c.y]], LINE, 5); person(c.x, c.y, c.look, G.clock + c.x, 'sit', c.face); }); });
   PEDS.concat(CHEFS, [VENDOR]).forEach(h => { if (h.vis && vis(h.x)) add(h.y, () => { person(h.x, h.y, h.look, G.clock + h.x, h.pose, h.face, h.speed); if (h.bag) trashBag(h.x + h.face * 48, h.y - 34, false); }); });
   add(SAM.y, () => { shadow(SAM.x, SAM.y, 60); sprite('sam', SAM.x, SAM.y, { s: 1.25, flip: P.x < SAM.x - 40, sy: 1 + Math.sin(G.clock * 2) * 0.01 }); });
   BAGS.forEach(b => { if (vis(b.x)) add(b.y, () => trashBag(b.x, b.y, b.used)); });
