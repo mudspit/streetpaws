@@ -6,7 +6,7 @@ const LINE = '#2b2130';
 const IMG = {};
 const SPRITES = ['pup', 'pup-sit', 'pup-run', 'pup-sleep', 'gus', 'pepper', 'biscuit', 'brutus', 'sam', 'bone', 'food', 'water', 'ball', 'stick', 'heart', 'paw'];
 function loadSprites() {
-  return Promise.all(SPRITES.map(n => new Promise(res => { const i = new Image(); i.onload = i.onerror = () => res(); i.src = 'img/' + n + '.png'; IMG[n] = i; })));
+  return Promise.all(SPRITES.map(n => new Promise(res => { const i = new Image(); i.onload = i.onerror = () => res(); i.src = 'img/' + n + '.png'; IMG[n] = i; }))).then(buildRigs);
 }
 let ctx = null;
 const hash = n => { const v = Math.sin(n * 127.1 + 3.7) * 43758.5453; return v - Math.floor(v); };
@@ -17,7 +17,9 @@ function sprite(name, x, y, o = {}) {
   ctx.save(); ctx.translate(x, y - (o.bob || 0)); if (o.flip) ctx.scale(-1, 1);
   if (o.rot) { const px = (o.pivot || 0) * w; ctx.translate(px, 0); ctx.rotate(o.rot); ctx.translate(-px, 0); }
   ctx.scale(o.sx || 1, o.sy || 1); if (o.alpha !== undefined) ctx.globalAlpha = o.alpha;
-  ctx.drawImage(i, -w / 2, -h, w, h); ctx.restore();
+  const rig = o.anim && RIGS[name];
+  if (rig && rig.ready) { ctx.translate(-w / 2, -h); ctx.scale(s, s); drawRig(rig, o.anim); } else ctx.drawImage(i, -w / 2, -h, w, h);
+  ctx.restore();
 }
 function shadow(x, y, w) { ctx.fillStyle = 'rgba(30,18,44,.25)'; ctx.beginPath(); ctx.ellipse(x, y, w, w * 0.16, 0, 0, TAU); ctx.fill(); }
 function ink(fill, lw = 4) { if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = LINE; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke(); } }

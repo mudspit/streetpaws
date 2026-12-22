@@ -371,6 +371,14 @@ function updateEvents(dt) {
 }
 
 /* ============ drawing ============ */
+/* legs and tail for the current step; e.gait advances with distance walked */
+function gait(e, run) {
+  const moving = e.speed > 25, happy = e === P ? G.hunger > 20 && !P.crouch : e.id !== 'brutus';
+  return { phi: e.gait || 0, run, amp: clamp(e.speed / 110, 0, 1), wag: happy ? Math.sin(G.clock * (moving ? 11 : 7)) * (moving ? 0.16 : 0.22) : Math.sin(G.clock * 2) * 0.04 };
+}
+function advanceGait(dt) {
+  [P, ...FRIENDS].forEach(e => { if (e.speed > 25) e.gait = ((e.gait || 0) + e.speed * dt * TAU / (e.speed > 270 ? 190 : 105)) % (TAU * 64); });
+}
 function drawPup() {
   const t = G.clock, a = P.action || {}, x = P.x, y = P.y, flip = P.face < 0, s = 0.74, o = { flip, s };
   const gz = groundAt(x, y, P.z); if (P.pose !== 'sleep') shadow(x, gz ? y - gz : y, 58 - Math.min(25, (P.z - gz) / 6));
@@ -379,10 +387,10 @@ function drawPup() {
   else if (P.pose === 'jump' || a.pounce) { name = 'pup-run'; o.rot = clamp(-P.vz / 2200, -0.25, 0.25); }
   else if (P.pose === 'sit' || P.pose === 'beg') { name = 'pup-sit'; if (P.pose === 'beg') { o.rot = -0.07 + Math.sin(t * 3) * 0.04; o.pivot = -0.25; } }
   else if (P.pose === 'lie') { name = 'pup-sit'; o.sy = 0.66; o.sx = 1.12; }
-  else if (P.running && P.speed > 270) { name = 'pup-run'; o.bob = Math.abs(Math.sin(t * 12)) * 16; o.rot = Math.sin(t * 12) * 0.07; }
-  else { const walking = P.speed > 30; if (walking) { o.bob = Math.abs(Math.sin(t * 11)) * 7; o.rot = Math.sin(t * 11) * 0.045; } else o.sy = 1 + Math.sin(t * 3) * 0.012; if (P.crouch) { o.sy = 0.78; o.sx = 1.06; } }
+  else if (P.running && P.speed > 270) { name = 'pup-run'; o.anim = gait(P, true); o.bob = Math.max(0, Math.sin(P.gait)) * 14; o.rot = Math.cos(P.gait) * 0.07; }
+  else { o.anim = gait(P, false); o.bob = Math.abs(Math.cos(P.gait)) * 3 * o.anim.amp; if (P.speed <= 30) o.sy = 1 + Math.sin(t * 3) * 0.012; if (P.crouch) { o.sy = 0.78; o.sx = 1.06; } }
   if (a.eat || a.drink || a.dig || P.sniff) { o.rot = 0.17 + Math.sin(t * (a.dig ? 22 : 12)) * 0.05; o.pivot = -0.2; }
-  if (a.play) { name = 'pup-run'; o.bob = Math.abs(Math.sin(t * 9)) * 26; o.flip = Math.sin(t * 4) < 0; }
+  if (a.play) { name = 'pup-run'; o.anim = { phi: t * 14, amp: 1, run: true }; o.bob = Math.abs(Math.sin(t * 9)) * 26; o.flip = Math.sin(t * 4) < 0; }
   if (P.bark > 0.2) o.bob = (o.bob || 0) + 10;
   sprite(name, x, y - P.z, o);
   if (G.carry) { const mx = x + P.face * (name === 'pup-run' ? 66 : 62), my = y - P.z - (name === 'pup-sit' ? 68 : 58) - (o.bob || 0); foodArt(G.carry.def.shape, mx, my + 8, 0.8, G.carry.key); }
@@ -392,7 +400,9 @@ function drawPup() {
 function drawStray(e) {
   const t = G.clock + e.home.x, o = { flip: e.face < 0, s: e.s }, moving = e.speed > 25;
   shadow(e.x, e.y, 66 * e.s);
-  if (moving) { o.bob = Math.abs(Math.sin(t * (e.speed > 250 ? 14 : 10))) * (e.speed > 250 ? 15 : 7); o.rot = Math.sin(t * (e.speed > 250 ? 14 : 10)) * 0.06; }
+  const run = e.speed > 250;
+  if (moving || e.pose === 'stand') o.anim = gait(e, run);
+  if (moving) { o.bob = run ? Math.max(0, Math.sin(e.gait)) * 16 : Math.abs(Math.cos(e.gait)) * 3; if (run) o.rot = Math.cos(e.gait) * 0.07; }
   else if (e.pose === 'lie') { o.sy = 0.68; o.sx = 1.08; }
   else if (e.pose === 'sit') { o.rot = -0.2; o.pivot = -0.3; }
   else o.sy = 1 + Math.sin(t * 2.6) * 0.012;
@@ -454,7 +464,7 @@ function step(dt) {
   updateFriends(dt); updateHumans(dt); updateChefs(dt); updateCatcher(dt); updateCritters(dt); updateCars(dt); updateEnv(dt); updateSniff(dt);
   if (G.sleeping && (G.hunger < 6 || G.thirst < 6)) wakeUp('You wake up, hungry and thirsty.');
   if (G.sleeping && ((G.t >= 6.5 && G.t < 9) || (G.energy >= 99 && G.t > 5.5 && G.t < 12))) wakeUp('☀️ Good morning, pup.');
-  updateCamera(dt); updateBubbles(dt);
+  advanceGait(dt); updateCamera(dt); updateBubbles(dt);
   Sfx.env(G.weather.rain, nightF(), clamp(1 - Math.abs(P.x - 5800) / 900, 0, 1), G.sheltered);
   G.uiT = (G.uiT || 0) + dt; if (G.uiT > 0.1) { G.uiT = 0; updateHUD(); updatePrompt(); drawMinimap(); }
 }
