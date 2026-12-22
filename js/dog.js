@@ -327,6 +327,7 @@ function makeFoodMesh(def) {
   if (s === 'crust') { bxm(g, mat(0xd89a4a, 0.8), 0, 0.03, 0, 0.16, 0.05, 0.1, [0, 0.4, 0.1]); bxm(g, mat(0xc4332a, 0.6), 0, 0.058, 0, 0.12, 0.012, 0.08, [0, 0.4, 0.1]); }
   else if (s === 'burger') { limb(g, mat(0xd89a4a, 0.8), 0.07, 0.07, 0.03, 0, 0.02, 0); limb(g, mat(0x4a2a1a, 0.8), 0.075, 0.075, 0.025, 0, 0.05, 0); limb(g, mat(0x5ba235, 0.8), 0.08, 0.08, 0.01, 0, 0.068, 0); limb(g, mat(0xd89a4a, 0.8), 0.07, 0.065, 0.035, 0, 0.09, 0); }
   else if (s === 'noodle') { limb(g, mat(0xf2f2f2, 0.6), 0.09, 0.07, 0.07, 0, 0.035, 0); for (let i = 0; i < 6; i++) ell(g, mat(0xf0d890, 0.7), rnd(-0.05, 0.05), 0.075, rnd(-0.05, 0.05), 0.05, 0.012, 0.012, [0, rnd(0, 3), 0]); }
+  else if (s === 'bone' && typeof ASSETS !== 'undefined' && ASSETS.bone) { g.add(inst('bone', { l: 0.26, plain: true })); g.rotation.y = rnd(0, 3); }
   else if (s === 'bone') { limb(g, mat(0xeee6d0, 0.8), 0.016, 0.016, 0.22, 0, 0.03, 0, [0, 0, PI / 2]); [-1, 1].forEach(sx => { ell(g, mat(0xeee6d0, 0.8), sx * 0.11, 0.03, 0.012, 0.025, 0.025, 0.025); ell(g, mat(0xeee6d0, 0.8), sx * 0.11, 0.03, -0.012, 0.025, 0.025, 0.025); }); g.rotation.y = rnd(0, 3); }
   else if (s === 'cake') { limb(g, mat(0x4a2a1c, 0.7), 0.1, 0.1, 0.06, 0, 0.03, 0); limb(g, mat(0xf4e8e0, 0.6), 0.1, 0.1, 0.012, 0, 0.065, 0); }
   else if (s === 'mold') { bxm(g, mat(0x8a9a6a, 0.9), 0, 0.03, 0, 0.14, 0.05, 0.12, [0, 0.5, 0]); ell(g, mat(0x3a6a40, 0.95), 0, 0.058, 0, 0.05, 0.015, 0.04); }

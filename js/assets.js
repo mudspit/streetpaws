@@ -10,7 +10,7 @@ const ASSET_FILES = {
   skip: 'construction-dumpster-2de7ae', crate1: 'wooden-crate-b9c96a', crate2: 'timber-crate-ba0739',
   hydrant: 'fire-hydrant-b68b17', hotdog: 'hot-dog-cart-115192', taxi: 'city-taxi-eefa91',
   van1: 'delivery-van-84f155', van2: 'boxy-delivery-van-a3ceae', wheelie: 'roll-out-wheelie-bin-3b540e',
-  bin: 'street-bin-770173', npbox: 'newspaper-box-3f2c0e', bench: 'park-bench-3059dc'
+  bin: 'street-bin-770173', bone: 'prop-bone', bowl: 'prop-bowl', wbowl: 'prop-water-bowl', ball: 'prop-ball', stick: 'prop-stick', npbox: 'newspaper-box-3f2c0e', bench: 'park-bench-3059dc'
 };
 const _MATC = {};
 

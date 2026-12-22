@@ -378,6 +378,10 @@ function buildWorld(scene, renderer) {
   if (binA) { binA.position.set(-5.5, 0, 52.5); scene.add(binA); addCol(-5.8, -5.2, 52.2, 52.8, 1.05, false); } else {
   const bin = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.26, 0.9, 12), mat(0x2a4a3a, 0.6, 0.5)); bin.position.set(-5.5, 0.6, 52.5); bin.castShadow = true; scene.add(bin); addCol(-5.8, -5.2, 52.2, 52.8, 1.05, false); }
   WORLD.plazaBin = { x: -5.5, z: 52.5 };
+  /* ---- Old Sam's corner: bowls and toys (CC0, tools/gen_props.py) ---- */
+  const prop = (n, o, x, z, ry) => { const m = inst(n, Object.assign({ plain: true }, o)); if (m) { m.position.set(x, 0, z); m.rotation.y = ry || 0; scene.add(m); } return m; };
+  if (ASSETS.wbowl) { prop('wbowl', { w: 0.28 }, 11.0, 19.7); WORLD.taps.push({ x: 11.0, z: 19.7 }); }
+  prop('bowl', { w: 0.28 }, 11.1, 20.35, 0.4); prop('ball', { w: 0.1 }, 11.6, 18.3); prop('stick', { l: 0.5 }, 15.4, 19.7, 0.5);
   [[-14, 53.3], [9.5, 53.3], [-26, 53.3]].forEach(p => { const h = inst('hydrant', { h: 0.85, grime: 0.8 }); if (h) { h.position.set(p[0], 0, p[1]); scene.add(h); addCol(p[0] - 0.25, p[0] + 0.25, p[1] - 0.25, p[1] + 0.25, 0.8, false); } });
   [[14, 53.2, 0], [-18, 53.2, 0.2]].forEach(p => { const b = inst('npbox', { h: 1.05, grime: 0.9, rotY: p[2] }); if (b) { b.position.set(p[0], 0, p[1]); scene.add(b); addCol(p[0] - 0.35, p[0] + 0.35, p[1] - 0.28, p[1] + 0.28, 1.05, false); } });
   // street lamps
